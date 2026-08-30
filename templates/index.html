@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maria Bag — Vente cabas, valises &amp; sacs</title>
+<meta name="description" content="Maria Bag fabrique et vend des sacs à dos, sacs à main de luxe, cabas et sacs de voyage, ainsi que des créations sur mesure.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ivory:    '#F6F3EC',
+          paper:    '#FBFAF8',
+          charcoal: '#17140F',
+          leather:  '#8B6A45',
+          brass:    '#A9793E',
+          stone:    '#CFC3AC',
+          bordeaux: '#5B2A2E',
+        },
+        fontFamily: {
+          display: ['"Cormorant Garamond"', 'serif'],
+          body: ['"Jost"', 'sans-serif'],
+        },
+      }
+    }
+  }
+</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-ivory text-charcoal font-body antialiased">
+
+<!-- ============================================================ -->
+<!-- BIBLIOTHÈQUE SVG (icônes de sacs + sceau monogramme)          -->
+<!-- ============================================================ -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="icon-backpack" viewBox="0 0 100 100">
+      <path d="M35 30 C35 18 65 18 65 30 L65 34 L35 34 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M28 38 C28 32 33 30 40 30 L60 30 C67 30 72 32 72 38 L74 82 C74 88 68 90 60 90 L40 90 C32 90 26 88 26 82 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="42" y="48" width="16" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <line x1="38" y1="30" x2="35" y2="20" stroke="currentColor" stroke-width="2"/>
+      <line x1="62" y1="30" x2="65" y2="20" stroke="currentColor" stroke-width="2"/>
+      <circle cx="50" cy="42" r="1.6" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="icon-handbag" viewBox="0 0 100 100">
+      <path d="M38 40 C38 24 62 24 62 40" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M26 42 C26 38 30 36 36 36 L64 36 C70 36 74 38 74 42 L78 82 C78 88 70 90 60 90 L40 90 C30 90 22 88 22 82 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="45" y="52" width="10" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="26" y1="58" x2="74" y2="58" stroke="currentColor" stroke-width="1.2" opacity="0.5"/>
+    </symbol>
+
+    <symbol id="icon-tote" viewBox="0 0 100 100">
+      <path d="M34 34 C34 20 40 14 50 14 C60 14 66 20 66 34" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M24 38 L76 38 L82 88 L18 88 Z" fill="none" stroke="currentColor" stroke-width="2"/>
+      <line x1="20" y1="54" x2="80" y2="54" stroke="currentColor" stroke-width="1.2" opacity="0.5"/>
+      <line x1="32" y1="38" x2="30" y2="88" stroke="currentColor" stroke-width="1" opacity="0.35"/>
+      <line x1="68" y1="38" x2="70" y2="88" stroke="currentColor" stroke-width="1" opacity="0.35"/>
+    </symbol>
+
+    <symbol id="icon-travel" viewBox="0 0 100 100">
+      <rect x="18" y="30" width="64" height="52" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M40 30 L40 22 C40 19 42 17 45 17 L55 17 C58 17 60 19 60 22 L60 30" fill="none" stroke="currentColor" stroke-width="2"/>
+      <line x1="18" y1="48" x2="82" y2="48" stroke="currentColor" stroke-width="1.4"/>
+      <line x1="50" y1="30" x2="50" y2="82" stroke="currentColor" stroke-width="1" opacity="0.35"/>
+      <circle cx="30" cy="88" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+      <circle cx="70" cy="88" r="3" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    </symbol>
+
+    <symbol id="icon-custom" viewBox="0 0 100 100">
+      <path d="M50 16 L58 38 L82 40 L63 55 L69 78 L50 65 L31 78 L37 55 L18 40 L42 38 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<!-- ============================================================ -->
+<!-- EN-TÊTE                                                       -->
+<!-- ============================================================ -->
+<header id="site-header" class="fixed top-0 inset-x-0 z-40 transition-all duration-500 border-b border-charcoal/0">
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-20">
+    <button id="menu-toggle" class="lg:hidden flex flex-col gap-[5px] w-7" aria-label="Ouvrir le menu">
+      <span class="h-[1.5px] bg-charcoal w-full"></span>
+      <span class="h-[1.5px] bg-charcoal w-5"></span>
+      <span class="h-[1.5px] bg-charcoal w-full"></span>
+    </button>
+
+    <nav class="hidden lg:flex items-center gap-9 font-body text-[13px] tracking-[0.14em] uppercase">
+      <a href="#collections" class="nav-link">Collections</a>
+      <a href="#new" class="nav-link">Nouveautés</a>
+      <a href="#custom" class="nav-link">Sur-mesure</a>
+    </nav>
+
+    <a href="#top" class="brand-mark flex flex-col items-center leading-none select-none">
+      <span class="font-display text-3xl tracking-[0.02em]">MARIA BAG</span>
+    </a>
+
+    <div class="flex items-center gap-6">
+      <button id="search-toggle" aria-label="Rechercher" class="hidden sm:inline-flex nav-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </button>
+      <nav class="hidden lg:flex items-center gap-9 font-body text-[13px] tracking-[0.14em] uppercase">
+        <a href="#about" class="nav-link">Maison</a>
+        <a href="#contact" class="nav-link">Contact</a>
+      </nav>
+      <button id="cart-toggle" aria-label="Ouvrir le panier" class="relative nav-icon">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span id="cart-count" class="absolute -top-2 -right-2 bg-charcoal text-ivory text-[10px] w-4 h-4 rounded-full flex items-center justify-center opacity-0 scale-0 transition-all">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- menu mobile -->
+  <div id="mobile-menu" class="lg:hidden hidden bg-paper border-t border-charcoal/10 px-6 py-6 flex flex-col gap-5 font-body text-sm tracking-[0.12em] uppercase">
+    <a href="#collections" class="mobile-link">Collections</a>
+    <a href="#new" class="mobile-link">Nouveautés</a>
+    <a href="#custom" class="mobile-link">Sur-mesure</a>
+    <a href="#about" class="mobile-link">Maison</a>
+    <a href="#contact" class="mobile-link">Contact</a>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<!-- HERO                                                          -->
+<!-- ============================================================ -->
+<section id="top" class="relative min-h-[100svh] flex items-center overflow-hidden pt-20">
+  <div class="absolute inset-0 hero-texture"></div>
+
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 w-full relative grid lg:grid-cols-12 gap-10 items-center">
+    <div class="lg:col-span-7 reveal">
+      <p class="eyebrow mb-6">Atelier fondé pour durer &mdash; maison depuis toujours</p>
+      <h1 class="font-display font-medium leading-[0.92] text-[15vw] sm:text-[9vw] lg:text-[6.4vw] tracking-tight">
+        Des objets faits<br>
+        pour être <span class="italic font-normal">portés</span><br>
+        pendant des années.
+      </h1>
+      <p class="mt-8 max-w-md text-[15px] leading-relaxed text-charcoal/70">
+        Maria Bag conçoit et fabrique des sacs à dos, sacs à main, cabas et sacs
+        de voyage en petites séries — et réalise des pièces sur mesure selon un
+        cahier des charges qui vous appartient entièrement.
+      </p>
+      <div class="mt-10 flex flex-wrap items-center gap-5">
+        <a href="#collections" class="btn-primary">Découvrir la collection</a>
+        <a href="#custom" class="btn-ghost">Lancer une commande sur mesure →</a>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex justify-center lg:justify-end reveal" style="animation-delay:.15s">
+      <div class="seal-wrap">
+        <svg viewBox="0 0 240 240" class="seal-spin w-56 h-56 sm:w-72 sm:h-72">
+          <defs>
+            <path id="sealCircleTop" d="M 20,120 A 100,100 0 0 1 220,120"/>
+            <path id="sealCircleBottom" d="M 220,124 A 100,100 0 0 1 20,124"/>
+          </defs>
+          <circle cx="120" cy="120" r="118" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.35"/>
+          <text font-family="Jost" font-size="12.5" letter-spacing="4" fill="currentColor">
+            <textPath href="#sealCircleTop" startOffset="50%" text-anchor="middle">VENTE CABAS VALISES &amp; SACS</textPath>
+          </text>
+          <text font-family="Jost" font-size="12.5" letter-spacing="4" fill="currentColor">
+            <textPath href="#sealCircleBottom" startOffset="50%" text-anchor="middle">ATELIER · MAISON FONDÉE</textPath>
+          </text>
+        </svg>
+        <div class="seal-center font-display text-6xl sm:text-7xl">M</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 opacity-60">
+    <span class="text-[10px] tracking-[0.3em] uppercase">Défiler</span>
+    <span class="w-px h-10 bg-charcoal/50 scroll-line"></span>
+  </div>
+</section>
+
+<!-- Bandeau défilant -->
+<div class="marquee-strip border-y border-charcoal/10 bg-charcoal text-ivory py-3 overflow-hidden">
+  <div class="marquee-track font-body text-[12px] tracking-[0.25em] uppercase whitespace-nowrap">
+    <span>Fabriqué à la main en petites séries</span><span class="mx-6">✦</span>
+    <span>Garantie de réparation à vie</span><span class="mx-6">✦</span>
+    <span>Commandes sur mesure &amp; cadeaux d'entreprise</span><span class="mx-6">✦</span>
+    <span>Cuir pleine fleur &amp; toile cirée</span><span class="mx-6">✦</span>
+    <span>Fabriqué à la main en petites séries</span><span class="mx-6">✦</span>
+    <span>Garantie de réparation à vie</span><span class="mx-6">✦</span>
+    <span>Commandes sur mesure &amp; cadeaux d'entreprise</span><span class="mx-6">✦</span>
+    <span>Cuir pleine fleur &amp; toile cirée</span><span class="mx-6">✦</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- NAVIGATION PAR CATÉGORIE                                      -->
+<!-- ============================================================ -->
+<section id="collections" class="max-w-7xl mx-auto px-6 lg:px-10 pt-24">
+  <div class="flex items-end justify-between flex-wrap gap-6 mb-10">
+    <div>
+      <p class="eyebrow mb-3">Collections</p>
+      <h2 class="font-display text-4xl sm:text-5xl">Quatre catégories, une seule main</h2>
+    </div>
+    <p class="max-w-sm text-sm text-charcoal/60 leading-relaxed">Chaque silhouette est développée et prototypée en interne avant d'arriver en boutique — filtrez le catalogue ci-dessous par catégorie, par prix ou par nouveautés.</p>
+  </div>
+
+  <div id="category-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
+    <!-- injecté par JS -->
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- BARRE DE FILTRES + GRILLE PRODUITS                            -->
+<!-- ============================================================ -->
+<section id="catalog" class="max-w-7xl mx-auto px-6 lg:px-10 pb-8">
+  <div class="sticky top-20 z-20 bg-ivory/95 backdrop-blur border-y border-charcoal/10 py-4 mb-10 flex flex-wrap items-center gap-4 justify-between">
+    <div id="filter-pills" class="flex flex-wrap gap-2 text-[12px] tracking-[0.08em] uppercase">
+      <button data-cat="all" class="pill pill-active">Tout</button>
+      <button data-cat="backpacks" class="pill">Sacs à dos</button>
+      <button data-cat="handbags" class="pill">Sacs à main</button>
+      <button data-cat="totes" class="pill">Cabas</button>
+      <button data-cat="travel" class="pill">Voyage</button>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="relative">
+        <input id="search-input" type="text" placeholder="Rechercher dans le catalogue…"
+          class="bg-transparent border-b border-charcoal/25 focus:border-charcoal outline-none text-sm py-1.5 pr-6 w-40 sm:w-56 transition-colors placeholder:text-charcoal/40">
+      </div>
+      <select id="sort-select" class="bg-transparent border-b border-charcoal/25 focus:border-charcoal outline-none text-[12px] tracking-[0.08em] uppercase py-1.5 cursor-pointer">
+        <option value="featured">En vedette</option>
+        <option value="newest">Nouveautés</option>
+        <option value="price_asc">Prix croissant</option>
+        <option value="price_desc">Prix décroissant</option>
+        <option value="rating">Mieux notés</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="results-meta" class="text-[12px] tracking-[0.1em] uppercase text-charcoal/50 mb-6"></div>
+
+  <div id="product-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-5 gap-y-12">
+    <!-- fiches produit injectées par JS -->
+  </div>
+
+  <div id="empty-state" class="hidden text-center py-24">
+    <p class="font-display text-2xl mb-2">Aucune pièce ne correspond à cette recherche.</p>
+    <p class="text-sm text-charcoal/60">Essayez un autre mot-clé, ou réinitialisez vos filtres.</p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- ATELIER / À PROPOS                                            -->
+<!-- ============================================================ -->
+<section id="about" class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-12 items-center">
+  <div class="lg:col-span-5 relative reveal">
+    <div class="aspect-[4/5] rounded-sm bg-charcoal relative overflow-hidden flex items-center justify-center">
+      <svg viewBox="0 0 100 100" class="w-40 h-40 text-ivory/80"><use href="#icon-handbag"/></svg>
+      <div class="absolute inset-4 border border-ivory/15"></div>
+    </div>
+    <div class="absolute -bottom-8 -right-6 sm:-right-10 bg-ivory border border-charcoal/15 px-6 py-5 w-44 sm:w-52">
+      <p class="font-display text-4xl">24</p>
+      <p class="text-[11px] tracking-[0.14em] uppercase text-charcoal/60 mt-1">Années à façonner le cuir &amp; la toile</p>
+    </div>
+  </div>
+
+  <div class="lg:col-span-6 lg:col-start-7 reveal">
+    <p class="eyebrow mb-4">La Maison</p>
+    <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Chaque sac part<br>avec un nom derrière lui.</h2>
+    <p class="text-[15px] leading-relaxed text-charcoal/70 mb-5">Maria Bag est né d'un atelier de maroquinerie à deux mains et est devenu
+      une maison de fabrication complète sans jamais quitter la table de coupe.
+      Nous continuons à patronner, couper et finir chaque collection phare
+      nous-mêmes, en séries limitées, à partir de cuirs pleine fleur et de
+      toiles tissées en filature auprès de partenaires de longue date.</p>
+    <p class="text-[15px] leading-relaxed text-charcoal/70 mb-10">Ce que nous ne produisons pas en prêt-à-porter, nous le fabriquons sur
+      commande — pour des particuliers, des studios et des entreprises qui ont
+      besoin d'une pièce que le catalogue ne propose pas.</p>
+
+    <div class="grid grid-cols-3 gap-6 border-t border-charcoal/15 pt-8">
+      <div><p class="font-display text-3xl">4</p><p class="text-[11px] tracking-[0.1em] uppercase text-charcoal/55 mt-1">Catégories</p></div>
+      <div><p class="font-display text-3xl">100%</p><p class="text-[11px] tracking-[0.1em] uppercase text-charcoal/55 mt-1">Contrôle qualité interne</p></div>
+      <div><p class="font-display text-3xl">∞</p><p class="text-[11px] tracking-[0.1em] uppercase text-charcoal/55 mt-1">Garantie de réparation</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- COMMANDE SUR MESURE                                           -->
+<!-- ============================================================ -->
+<section id="custom" class="bg-charcoal text-ivory">
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-14">
+    <div class="lg:col-span-5 reveal">
+      <p class="eyebrow !text-stone mb-4">Sur-mesure</p>
+      <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Décrivez-le.<br>Nous le fabriquons.</h2>
+      <p class="text-[15px] leading-relaxed text-ivory/70 mb-8">D'une simple série de cadeaux d'entreprise à une malle de voyage unique,
+        nos patronnier(e)s transforment un cahier des charges, un croquis, ou
+        même une idée approximative, en un échantillon prêt pour la production
+        en deux à trois semaines.</p>
+
+      <ul class="space-y-4 text-sm text-ivory/75">
+        <li class="flex gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 100 100"><use href="#icon-custom"/></svg>Matière, quincaillerie et doublure choisies avec vous</li>
+        <li class="flex gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 100 100"><use href="#icon-custom"/></svg>Échantillonnage, essayage et retouches inclus</li>
+        <li class="flex gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 100 100"><use href="#icon-custom"/></svg>Petites séries dès 1 pièce ou production de 500+</li>
+      </ul>
+    </div>
+
+    <div class="lg:col-span-6 lg:col-start-7 reveal">
+      <form id="custom-order-form" class="grid sm:grid-cols-2 gap-5" novalidate>
+        <div class="sm:col-span-1">
+          <label class="field-label-dark">Nom complet *</label>
+          <input required name="full_name" type="text" class="field-input-dark" placeholder="Votre nom">
+        </div>
+        <div class="sm:col-span-1">
+          <label class="field-label-dark">Email *</label>
+          <input required name="email" type="email" class="field-input-dark" placeholder="vous@email.com">
+        </div>
+        <div class="sm:col-span-1">
+          <label class="field-label-dark">Téléphone</label>
+          <input name="phone" type="tel" class="field-input-dark" placeholder="Facultatif">
+        </div>
+        <div class="sm:col-span-1">
+          <label class="field-label-dark">Catégorie *</label>
+          <select required name="category" class="field-input-dark">
+            <option value="">Choisir</option>
+            <option value="backpacks">Sac à dos</option>
+            <option value="handbags">Sac à main</option>
+            <option value="totes">Cabas</option>
+            <option value="travel">Sac de voyage</option>
+            <option value="other">Autre / commande mixte</option>
+          </select>
+        </div>
+        <div class="sm:col-span-1">
+          <label class="field-label-dark">Quantité</label>
+          <input name="quantity" type="number" min="1" value="1" class="field-input-dark">
+        </div>
+        <div class="sm:col-span-1">
+          <label class="field-label-dark">Budget indicatif</label>
+          <input name="budget" type="text" class="field-input-dark" placeholder="ex. 15 000–25 000 DA / pièce">
+        </div>
+        <div class="sm:col-span-2">
+          <label class="field-label-dark">Parlez-nous de la pièce *</label>
+          <textarea required name="description" rows="4" class="field-input-dark" placeholder="Matières, dimensions, inspiration, délais…"></textarea>
+        </div>
+        <div class="sm:col-span-2 flex items-center gap-4 pt-2">
+          <button type="submit" class="btn-primary-inverse">Envoyer la demande</button>
+          <span id="custom-order-status" class="text-sm text-stone"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- NEWSLETTER + CONTACT                                          -->
+<!-- ============================================================ -->
+<section id="contact" class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-14">
+  <div class="lg:col-span-5 reveal">
+    <p class="eyebrow mb-4">Nous contacter</p>
+    <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Des questions avant de commander ?</h2>
+    <p class="text-[15px] leading-relaxed text-charcoal/70 mb-8">Tailles, revente en gros, réparations ou presse — écrivez-nous
+      directement et un membre de l'équipe vous répondra sous un jour ouvré.</p>
+
+    <div class="space-y-3 text-sm text-charcoal/70 mb-10">
+      <p>atelier@mariabag.com</p>
+      <p>+213 (0)00 00 00 00 · Alger, Algérie</p>
+    </div>
+
+    <div class="border-t border-charcoal/15 pt-8">
+      <p class="text-[12px] tracking-[0.14em] uppercase mb-3">Rejoindre la liste de diffusion</p>
+      <form id="newsletter-form" class="flex gap-3">
+        <input required type="email" name="email" placeholder="Votre email"
+          class="flex-1 bg-transparent border-b border-charcoal/30 focus:border-charcoal outline-none text-sm py-2">
+        <button type="submit" class="btn-ghost whitespace-nowrap">S'inscrire →</button>
+      </form>
+      <span id="newsletter-status" class="text-xs text-charcoal/50 block mt-2"></span>
+    </div>
+  </div>
+
+  <div class="lg:col-span-6 lg:col-start-7 reveal">
+    <form id="contact-form" class="grid gap-5" novalidate>
+      <div>
+        <label class="field-label">Nom complet *</label>
+        <input required name="full_name" type="text" class="field-input" placeholder="Votre nom">
+      </div>
+      <div>
+        <label class="field-label">Email *</label>
+        <input required name="email" type="email" class="field-input" placeholder="vous@email.com">
+      </div>
+      <div>
+        <label class="field-label">Sujet</label>
+        <input name="subject" type="text" class="field-input" placeholder="De quoi s'agit-il ?">
+      </div>
+      <div>
+        <label class="field-label">Message *</label>
+        <textarea required name="message" rows="5" class="field-input" placeholder="Écrivez votre message…"></textarea>
+      </div>
+      <div class="flex items-center gap-4 pt-2">
+        <button type="submit" class="btn-primary">Envoyer le message</button>
+        <span id="contact-status" class="text-sm text-charcoal/60"></span>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- PIED DE PAGE                                                  -->
+<!-- ============================================================ -->
+<footer class="bg-charcoal text-ivory">
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 py-16 grid sm:grid-cols-2 lg:grid-cols-4 gap-10">
+    <div>
+      <p class="font-display text-2xl mb-4">MARIA BAG</p>
+      <p class="text-sm text-ivory/60 leading-relaxed max-w-xs">Vente cabas, valises &amp; sacs — fabriqués et finis en interne
+        depuis le premier jour.</p>
+    </div>
+    <div>
+      <p class="text-[11px] tracking-[0.14em] uppercase text-ivory/50 mb-4">Boutique</p>
+      <ul class="space-y-2 text-sm text-ivory/75">
+        <li><a href="#collections" class="hover:text-white">Sacs à dos</a></li>
+        <li><a href="#collections" class="hover:text-white">Sacs à main</a></li>
+        <li><a href="#collections" class="hover:text-white">Cabas</a></li>
+        <li><a href="#collections" class="hover:text-white">Voyage</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="text-[11px] tracking-[0.14em] uppercase text-ivory/50 mb-4">Maison</p>
+      <ul class="space-y-2 text-sm text-ivory/75">
+        <li><a href="#about" class="hover:text-white">À propos</a></li>
+        <li><a href="#custom" class="hover:text-white">Commandes sur mesure</a></li>
+        <li><a href="#contact" class="hover:text-white">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="text-[11px] tracking-[0.14em] uppercase text-ivory/50 mb-4">Newsletter</p>
+      <p class="text-sm text-ivory/60 mb-4">Les nouveautés, une fois par mois.</p>
+      <a href="#contact" class="text-sm underline underline-offset-4">S'inscrire →</a>
+    </div>
+  </div>
+  <div class="border-t border-ivory/10 py-6 px-6 lg:px-10 text-[11px] tracking-[0.1em] uppercase text-ivory/40 flex flex-wrap gap-4 justify-between max-w-7xl mx-auto">
+    <span>© <span id="year"></span> Maria Bag. Tous droits réservés.</span>
+    <span>Conçu &amp; développé en interne</span>
+  </div>
+</footer>
+
+<!-- ============================================================ -->
+<!-- MODALE APERÇU PRODUIT                                         -->
+<!-- ============================================================ -->
+<div id="product-modal" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" data-close-modal></div>
+  <div class="absolute inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 bg-paper max-w-3xl w-full max-h-[88vh] overflow-y-auto modal-panel">
+    <button data-close-modal class="absolute top-5 right-5 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-ivory/90 hover:bg-ivory">✕</button>
+    <div id="product-modal-content" class="grid sm:grid-cols-2"><!-- injecté --></div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- TIROIR PANIER                                                 -->
+<!-- ============================================================ -->
+<div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+  <div class="absolute inset-0 bg-charcoal/50" data-close-cart></div>
+  <div class="absolute right-0 top-0 bottom-0 w-full sm:w-[420px] bg-paper flex flex-col drawer-panel">
+    <div class="flex items-center justify-between px-6 h-20 border-b border-charcoal/10">
+      <p class="font-display text-2xl">Votre panier</p>
+      <button data-close-cart class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-charcoal/5">✕</button>
+    </div>
+    <div id="cart-items" class="flex-1 overflow-y-auto px-6 py-6 space-y-6"></div>
+    <div id="cart-empty" class="flex-1 flex flex-col items-center justify-center text-center px-6 text-charcoal/50">
+      <p class="font-display text-2xl mb-2">Votre panier est vide</p>
+      <p class="text-sm">Parcourez la collection et ajoutez une pièce qui vous plaît.</p>
+    </div>
+    <div id="cart-footer" class="border-t border-charcoal/10 p-6 hidden">
+      <div class="flex justify-between text-sm mb-1"><span>Sous-total</span><span id="cart-subtotal">0 DA</span></div>
+      <p class="text-xs text-charcoal/50 mb-5">Frais de livraison et taxes calculés après confirmation de votre commande.</p>
+      <button id="checkout-btn" class="btn-primary w-full justify-center">Demander la commande</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- MODALE DE COMMANDE                                            -->
+<!-- ============================================================ -->
+<div id="checkout-modal" class="fixed inset-0 z-[60] hidden">
+  <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" data-close-checkout></div>
+  <div class="absolute inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 bg-paper max-w-lg w-full max-h-[88vh] overflow-y-auto modal-panel p-8">
+    <button data-close-checkout class="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-full bg-ivory/90 hover:bg-ivory">✕</button>
+    <div id="checkout-form-wrap">
+      <p class="eyebrow mb-2">Demande de commande</p>
+      <h3 class="font-display text-3xl mb-6">Où faut-il livrer ?</h3>
+      <form id="checkout-form" class="grid gap-4" novalidate>
+        <div><label class="field-label">Nom complet *</label><input required name="full_name" class="field-input"></div>
+        <div><label class="field-label">Email *</label><input required type="email" name="email" class="field-input"></div>
+        <div><label class="field-label">Téléphone *</label><input required type="tel" name="phone" class="field-input"></div>
+        <div><label class="field-label">Adresse *</label><input required name="address" class="field-input"></div>
+        <div><label class="field-label">Ville *</label><input required name="city" class="field-input"></div>
+        <div><label class="field-label">Remarques</label><textarea name="notes" rows="2" class="field-input"></textarea></div>
+        <button type="submit" class="btn-primary w-full justify-center mt-2">Confirmer la demande</button>
+      </form>
+    </div>
+    <div id="checkout-success" class="hidden text-center py-6">
+      <div class="w-14 h-14 rounded-full border border-charcoal/20 flex items-center justify-center mx-auto mb-5 font-display text-2xl">✓</div>
+      <h3 class="font-display text-3xl mb-3">Demande reçue</h3>
+      <p class="text-sm text-charcoal/60 mb-1">Référence</p>
+      <p id="order-reference" class="font-display text-xl mb-6"></p>
+      <p class="text-sm text-charcoal/60 max-w-xs mx-auto">Nous confirmerons la disponibilité, les frais de livraison définitifs et
+        le paiement par email très prochainement.</p>
+      <button data-close-checkout class="btn-ghost mt-6">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- notification -->
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-charcoal text-ivory text-sm px-5 py-3 rounded-full opacity-0 pointer-events-none transition-all z-[70]"></div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

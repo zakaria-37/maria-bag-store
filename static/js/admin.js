@@ -1,0 +1,645 @@
+/* =====================================================================
+   MARIA BAG — admin.js
+   Panneau d'administration : produits, commandes, sur-mesure, messages.
+   ===================================================================== */
+
+"use strict";
+
+/* ------------------------------------------------------------------
+   Auth (mot de passe côté client — simple protection de base)
+   ------------------------------------------------------------------ */
+const ADMIN_PASSWORD = "admin123";
+
+function doLogin() {
+  const pw = document.getElementById("login-pw").value;
+  if (pw === ADMIN_PASSWORD) {
+    document.getElementById("login-screen").style.display = "none";
+    document.getElementById("app-shell").style.display = "flex";
+    loadDashboard();
+  } else {
+    document.getElementById("login-err").classList.remove("hidden");
+  }
+}
+
+function logout() {
+  document.getElementById("app-shell").style.display = "none";
+  document.getElementById("login-screen").style.display = "flex";
+  document.getElementById("login-pw").value = "";
+  document.getElementById("login-err").classList.add("hidden");
+}
+
+/* ------------------------------------------------------------------
+   Sidebar mobile (menu hamburger)
+   ------------------------------------------------------------------ */
+function openSidebar() {
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("sidebar-overlay").classList.add("show");
+}
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("sidebar-overlay").classList.remove("show");
+}
+
+/* ------------------------------------------------------------------
+   Navigation
+   ------------------------------------------------------------------ */
+const PANEL_TITLES = {
+  dashboard: "Tableau de bord",
+  products: "Produits",
+  orders: "Commandes",
+  "custom-orders": "Commandes sur-mesure",
+  messages: "Messages",
+  newsletter: "Newsletter",
+};
+
+const PANEL_LOADERS = {
+  dashboard: loadDashboard,
+  products: loadProducts,
+  orders: loadOrders,
+  "custom-orders": loadCustomOrders,
+  messages: loadMessages,
+  newsletter: loadNewsletter,
+};
+
+document.querySelectorAll(".nav-item[data-panel]").forEach((el) => {
+  el.addEventListener("click", () => {
+    const panel = el.dataset.panel;
+    document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    document.getElementById("panel-" + panel).classList.add("active");
+    document.getElementById("page-title").textContent = PANEL_TITLES[panel] || "";
+    setupTopBarActions(panel);
+    PANEL_LOADERS[panel]?.();
+    closeSidebar();
+  });
+});
+
+function setupTopBarActions(panel) {
+  const bar = document.getElementById("top-bar-actions");
+  if (panel === "products") {
+    bar.innerHTML = `<button class="btn-primary btn-sm" onclick="openAddProduct()">+ Ajouter un produit</button>`;
+  } else {
+    bar.innerHTML = "";
+  }
+}
+
+/* ------------------------------------------------------------------
+   Toast
+   ------------------------------------------------------------------ */
+function toast(msg) {
+  const el = document.getElementById("admin-toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2800);
+}
+
+/* ------------------------------------------------------------------
+   Modal helpers
+   ------------------------------------------------------------------ */
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+/* ------------------------------------------------------------------
+   Image helpers (same logic as main.js)
+   ------------------------------------------------------------------ */function productImageURL(p) {
+  if (p.images && p.images.length) {
+    return `/static/uploads/products/${p.images[0]}`;
+  }
+  return null;
+}
+
+/* ------------------------------------------------------------------
+   Helpers
+   ------------------------------------------------------------------ */
+const fmtPrice = (n) => Math.round(Number(n)).toLocaleString("fr-FR") + " DA";
+const fmtDate = (s) => s ? new Date(s).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—";
+
+const STATUS_LABEL = {
+  pending: "En attente", confirmed: "Confirmée", shipped: "Expédiée",
+  delivered: "Livrée", cancelled: "Annulée",
+  new: "Nouveau", processing: "En cours", done: "Traité",
+};
+const STATUS_BADGE = {
+  pending: "badge-pending", confirmed: "badge-confirmed", shipped: "badge-shipped",
+  delivered: "badge-delivered", cancelled: "badge-cancelled",
+  new: "badge-new", processing: "badge-processing", done: "badge-done",
+};
+function badge(status) {
+  return `<span class="badge ${STATUS_BADGE[status] || ""}">${STATUS_LABEL[status] || status}</span>`;
+}
+
+const CAT_LABEL = { backpacks: "Sac à dos", handbags: "Sac à main", totes: "Cabas", travel: "Voyage" };
+
+/* ------------------------------------------------------------------
+   API wrappers
+   ------------------------------------------------------------------ */
+async function api(url, method = "GET", body = null) {
+  const opts = { method, headers: { "Content-Type": "application/json" } };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+/* ------------------------------------------------------------------
+   DASHBOARD
+   ------------------------------------------------------------------ */
+async function loadDashboard() {
+  try {
+    const [stats, recentOrders, recentCustom] = await Promise.all([
+      api("/api/admin/stats"),
+      api("/api/admin/orders?limit=5"),
+      api("/api/admin/custom-orders?limit=5"),
+    ]);
+
+    document.getElementById("stat-products").textContent = stats.products;
+    document.getElementById("stat-orders").textContent = stats.orders;
+    document.getElementById("stat-revenue").textContent = Math.round(stats.revenue).toLocaleString("fr-FR");
+    document.getElementById("stat-messages").textContent = stats.messages;
+
+    // Recent orders
+    const roEl = document.getElementById("dash-recent-orders");
+    if (recentOrders.length === 0) {
+      roEl.innerHTML = "<p class='text-sm text-charcoal/40'>Aucune commande.</p>";
+    } else {
+      roEl.innerHTML = recentOrders.map((o) => `
+        <div class="flex items-center justify-between py-2 border-b border-charcoal/5 last:border-0 text-sm gap-2">
+          <span class="font-mono text-xs text-charcoal/50 shrink-0">${o.reference}</span>
+          <span class="truncate flex-1 px-2">${o.full_name}</span>
+          <span class="shrink-0">${fmtPrice(o.subtotal)}</span>
+          <span class="shrink-0">${badge(o.status)}</span>
+        </div>`).join("");
+    }
+
+    // Recent custom orders
+    const rcEl = document.getElementById("dash-recent-custom");
+    if (recentCustom.length === 0) {
+      rcEl.innerHTML = "<p class='text-sm text-charcoal/40'>Aucune demande.</p>";
+    } else {
+      rcEl.innerHTML = recentCustom.map((c) => `
+        <div class="flex items-center justify-between py-2 border-b border-charcoal/5 last:border-0 text-sm gap-2">
+          <span class="truncate flex-1">${c.full_name}</span>
+          <span class="text-charcoal/50 shrink-0">${CAT_LABEL[c.category] || c.category}</span>
+          <span class="shrink-0">${badge(c.status)}</span>
+        </div>`).join("");
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+/* ------------------------------------------------------------------
+   PRODUCTS
+   ------------------------------------------------------------------ */
+let allProducts = [];
+
+async function loadProducts() {
+  try {
+    const data = await api("/api/products");
+    allProducts = data.products || [];
+    renderProductsTable(allProducts);
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+function filterProducts() {
+  const q = document.getElementById("product-search").value.toLowerCase();
+  const cat = document.getElementById("product-cat-filter").value;
+  const filtered = allProducts.filter((p) => {
+    const matchCat = !cat || p.category === cat;
+    const matchQ = !q || p.name.toLowerCase().includes(q) || (p.material||"").toLowerCase().includes(q);
+    return matchCat && matchQ;
+  });
+  renderProductsTable(filtered);
+}
+
+function renderProductsTable(products) {
+  const tbody = document.getElementById("products-tbody");
+  if (products.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucun produit.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = products.map((p) => {
+    const thumbUrl = productImageURL(p);
+    return `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:44px;height:54px;flex-shrink:0;overflow:hidden;border-radius:3px;background:#EDE7DA;display:flex;align-items:center;justify-content:center;">
+            ${thumbUrl
+              ? `<img src="${thumbUrl}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" onerror="this.style.display='none'">`
+              : `<svg style="width:20px;height:20px;color:rgba(23,20,15,0.25);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`}
+          </div>
+          <div>
+            <div class="font-medium text-sm">${p.name}</div>
+            <div class="text-xs text-charcoal/40">${p.material || ""}</div>
+          </div>
+        </div>
+      </td>
+      <td><span style="font-size:12px;text-transform:uppercase;letter-spacing:0.06em;color:rgba(23,20,15,0.5);">${CAT_LABEL[p.category] || p.category}</span></td>
+      <td>
+        <span class="font-medium">${fmtPrice(p.price)}</span>
+        ${p.compare_price ? `<br><span style="font-size:11px;color:rgba(23,20,15,0.35);text-decoration:line-through;">${fmtPrice(p.compare_price)}</span>` : ""}
+      </td>
+      <td>
+        <span style="color:${p.stock === 0 ? '#991B1B' : p.stock < 5 ? '#92400E' : '#065F46'};font-weight:500;">
+          ${p.stock === 0 ? "Rupture" : p.stock + " unités"}
+        </span>
+      </td>
+      <td>${p.rating} ★</td>
+      <td style="text-align:center;">${p.featured ? "✓" : ""}</td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn-ghost btn-sm" onclick="openEditProduct(${p.id})">Modifier</button>
+          <button class="btn-primary btn-sm btn-danger" onclick="deleteProduct(${p.id},'${p.name.replace(/'/g,"\\'")}')">Suppr.</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+}
+
+// ------- Product Modal -------
+let editingProductId = null;
+let editingProductImages = [];
+
+function openAddProduct() {
+  editingProductId = null;
+  editingProductImages = [];
+  document.getElementById("modal-product-title").textContent = "Ajouter un produit";
+  document.getElementById("ep-name").value = "";
+  document.getElementById("ep-category").value = "backpacks";
+  document.getElementById("ep-price").value = "";
+  document.getElementById("ep-compare-price").value = "";
+  document.getElementById("ep-stock").value = "0";
+  document.getElementById("ep-rating").value = "4.5";
+  document.getElementById("ep-material").value = "";
+  document.getElementById("ep-color").value = "";
+  document.getElementById("ep-description").value = "";
+  document.getElementById("ep-featured").checked = false;
+  document.getElementById("ep-is-new").checked = false;
+  renderProductImages();
+  openModal("modal-product");
+}
+
+async function openEditProduct(id) {
+  try {
+    const p = await api(`/api/products/${id}`);
+    editingProductId = id;
+    editingProductImages = p.images || [];
+    document.getElementById("modal-product-title").textContent = "Modifier le produit";
+    document.getElementById("ep-name").value = p.name;
+    document.getElementById("ep-category").value = p.category;
+    document.getElementById("ep-price").value = p.price;
+    document.getElementById("ep-compare-price").value = p.compare_price || "";
+    document.getElementById("ep-stock").value = p.stock;
+    document.getElementById("ep-rating").value = p.rating;
+    document.getElementById("ep-material").value = p.material || "";
+    document.getElementById("ep-color").value = p.color || "";
+    document.getElementById("ep-description").value = p.description;
+    document.getElementById("ep-featured").checked = !!p.featured;
+    document.getElementById("ep-is-new").checked = !!p.is_new;
+    renderProductImages();
+    openModal("modal-product");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function saveProduct() {
+  const name = document.getElementById("ep-name").value.trim();
+  const price = parseInt(document.getElementById("ep-price").value);
+  const description = document.getElementById("ep-description").value.trim();
+  if (!name || !price || !description) { toast("Veuillez remplir les champs obligatoires."); return; }
+
+  const body = {
+    name,
+    category: document.getElementById("ep-category").value,
+    price,
+    compare_price: parseInt(document.getElementById("ep-compare-price").value) || null,
+    stock: parseInt(document.getElementById("ep-stock").value) || 0,
+    rating: parseFloat(document.getElementById("ep-rating").value) || 4.5,
+    material: document.getElementById("ep-material").value.trim(),
+    color: document.getElementById("ep-color").value.trim(),
+    description,
+    featured: document.getElementById("ep-featured").checked ? 1 : 0,
+    is_new: document.getElementById("ep-is-new").checked ? 1 : 0,
+  };
+
+  try {
+    if (editingProductId) {
+      await api(`/api/admin/products/${editingProductId}`, "PUT", body);
+      toast("Produit mis à jour.");
+      loadProducts();
+    } else {
+      const res = await api("/api/admin/products", "POST", body);
+      // On garde la fenêtre ouverte et on bascule en mode "édition" pour
+      // permettre d'ajouter tout de suite des photos au produit créé.
+      editingProductId = res.id;
+      document.getElementById("modal-product-title").textContent = "Modifier le produit";
+      toast("Produit créé. Ajoutez maintenant ses photos ci-dessous.");
+      renderProductImages();
+      loadProducts();
+      return;
+    }
+    closeModal("modal-product");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+/* ------------------------------------------------------------------
+   PRODUCT IMAGES (upload / suppression)
+   ------------------------------------------------------------------ */
+function renderProductImages() {
+  const grid = document.getElementById("ep-images-grid");
+  const hint = document.getElementById("ep-images-hint");
+  const addBtn = document.getElementById("ep-images-add-btn");
+  if (!grid) return;
+
+  if (!editingProductId) {
+    grid.innerHTML = "";
+    if (hint) hint.style.display = "block";
+    if (addBtn) addBtn.disabled = true;
+    return;
+  }
+  if (hint) hint.style.display = "none";
+  if (addBtn) addBtn.disabled = false;
+
+  if (!editingProductImages.length) {
+    grid.innerHTML = `<p class="text-xs text-charcoal/40">Aucune photo pour l'instant. Ajoutez-en une pour que le produit s'affiche correctement sur la boutique.</p>`;
+    return;
+  }
+
+  grid.innerHTML = editingProductImages.map((fname, i) => `
+    <div class="ep-img-thumb" style="position:relative;width:76px;height:92px;border-radius:4px;overflow:hidden;background:#EDE7DA;flex-shrink:0;">
+      <img src="/static/uploads/products/${fname}" alt="Photo ${i + 1}"
+        style="width:100%;height:100%;object-fit:cover;">
+      ${i === 0 ? `<span style="position:absolute;left:3px;bottom:3px;font-size:9px;letter-spacing:.04em;background:rgba(23,20,15,0.75);color:#fff;padding:1px 5px;border-radius:2px;">PRINCIPALE</span>` : ""}
+      <button type="button" title="Supprimer cette photo" onclick="deleteProductImage('${fname.replace(/'/g, "\\'")}')"
+        style="position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;border:none;background:rgba(23,20,15,0.75);color:#fff;font-size:12px;line-height:1;cursor:pointer;">×</button>
+    </div>`).join("");
+}
+
+async function uploadProductImages(fileList) {
+  if (!editingProductId) {
+    toast("Enregistrez d'abord le produit avant d'ajouter des photos.");
+    return;
+  }
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+
+  const formData = new FormData();
+  files.forEach((f) => formData.append("images", f));
+
+  try {
+    const res = await fetch(`/api/admin/products/${editingProductId}/images`, {
+      method: "POST",
+      body: formData,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    editingProductImages = data.images || editingProductImages;
+    renderProductImages();
+    toast(data.message || "Photo(s) ajoutée(s).");
+    loadProducts();
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  } finally {
+    const input = document.getElementById("ep-image-input");
+    if (input) input.value = "";
+  }
+}
+
+async function deleteProductImage(filename) {
+  if (!editingProductId) return;
+  if (!confirm("Supprimer cette photo ?")) return;
+  try {
+    const data = await api(`/api/admin/products/${editingProductId}/images`, "DELETE", { filename });
+    editingProductImages = data.images || editingProductImages.filter((f) => f !== filename);
+    renderProductImages();
+    toast("Photo supprimée.");
+    loadProducts();
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function deleteProduct(id, name) {
+  if (!confirm(`Supprimer "${name}" ? Cette action est irréversible.`)) return;
+  try {
+    await api(`/api/admin/products/${id}`, "DELETE");
+    toast("Produit supprimé.");
+    loadProducts();
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+/* ------------------------------------------------------------------
+   ORDERS
+   ------------------------------------------------------------------ */
+async function loadOrders() {
+  const status = document.getElementById("order-status-filter").value;
+  try {
+    const orders = await api("/api/admin/orders" + (status ? `?status=${status}` : ""));
+    const tbody = document.getElementById("orders-tbody");
+    if (orders.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucune commande.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = orders.map((o) => `
+      <tr>
+        <td><span class="font-mono text-xs">${o.reference}</span></td>
+        <td>
+          <div class="font-medium text-sm">${o.full_name}</div>
+          <div class="text-xs text-charcoal/40">${o.email}</div>
+        </td>
+        <td>${o.city}</td>
+        <td class="font-medium">${fmtPrice(o.subtotal)}</td>
+        <td>${badge(o.status)}</td>
+        <td class="text-xs text-charcoal/50">${fmtDate(o.created_at)}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-ghost btn-sm" onclick="openOrder(${o.id})">Voir</button>
+            <select class="field-input" style="padding:4px 8px;font-size:11px;width:auto;" onchange="updateOrderStatus(${o.id},this.value)">
+              <option value="">Changer…</option>
+              <option value="pending">En attente</option>
+              <option value="confirmed">Confirmée</option>
+              <option value="shipped">Expédiée</option>
+              <option value="delivered">Livrée</option>
+              <option value="cancelled">Annulée</option>
+            </select>
+          </div>
+        </td>
+      </tr>`).join("");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function openOrder(id) {
+  try {
+    const o = await api(`/api/admin/orders/${id}`);
+    document.getElementById("modal-order-ref").textContent = o.reference;
+    const items = (o.items || []).map((it) =>
+      `<div class="flex justify-between text-sm py-1 border-b border-charcoal/5">
+        <span>${it.name} × ${it.qty}</span>
+        <span class="font-medium">${fmtPrice(it.line_total)}</span>
+      </div>`).join("");
+    document.getElementById("modal-order-content").innerHTML = `
+      <div class="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 text-sm">
+        <div><p class="field-label">Client</p><p>${o.full_name}</p></div>
+        <div><p class="field-label">Email</p><p>${o.email}</p></div>
+        <div><p class="field-label">Téléphone</p><p>${o.phone}</p></div>
+        <div><p class="field-label">Ville</p><p>${o.city}</p></div>
+        <div class="col-span-2"><p class="field-label">Adresse</p><p>${o.address}</p></div>
+        ${o.notes ? `<div class="col-span-2"><p class="field-label">Notes</p><p>${o.notes}</p></div>` : ""}
+        <div><p class="field-label">Statut</p>${badge(o.status)}</div>
+        <div><p class="field-label">Date</p><p>${fmtDate(o.created_at)}</p></div>
+      </div>
+      <p class="field-label mb-2">Articles</p>
+      ${items}
+      <div class="flex justify-between font-medium mt-2 pt-2 border-t border-charcoal/10">
+        <span>Total</span><span>${fmtPrice(o.subtotal)}</span>
+      </div>`;
+    openModal("modal-order");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function updateOrderStatus(id, status) {
+  if (!status) return;
+  try {
+    await api(`/api/admin/orders/${id}/status`, "PUT", { status });
+    toast("Statut mis à jour.");
+    loadOrders();
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+/* ------------------------------------------------------------------
+   CUSTOM ORDERS
+   ------------------------------------------------------------------ */
+async function loadCustomOrders() {
+  const status = document.getElementById("custom-status-filter").value;
+  try {
+    const orders = await api("/api/admin/custom-orders" + (status ? `?status=${status}` : ""));
+    const tbody = document.getElementById("custom-orders-tbody");
+    if (orders.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucune demande.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = orders.map((c) => `
+      <tr>
+        <td class="font-medium text-sm">${c.full_name}</td>
+        <td class="text-sm">${c.email}</td>
+        <td class="text-sm">${c.phone || "—"}</td>
+        <td class="text-sm">${CAT_LABEL[c.category] || c.category}</td>
+        <td class="text-sm">${c.budget || "—"}</td>
+        <td>${badge(c.status)}</td>
+        <td class="text-xs text-charcoal/50">${fmtDate(c.created_at)}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <button class="btn-ghost btn-sm" onclick="openCustomOrder(${c.id})">Voir</button>
+            <select class="field-input" style="padding:4px 8px;font-size:11px;width:auto;" onchange="updateCustomStatus(${c.id},this.value)">
+              <option value="">Changer…</option>
+              <option value="new">Nouveau</option>
+              <option value="processing">En cours</option>
+              <option value="done">Traité</option>
+              <option value="cancelled">Annulé</option>
+            </select>
+          </div>
+        </td>
+      </tr>`).join("");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function openCustomOrder(id) {
+  try {
+    const c = await api(`/api/admin/custom-orders/${id}`);
+    document.getElementById("modal-custom-content").innerHTML = `
+      <div class="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 text-sm">
+        <div><p class="field-label">Client</p><p>${c.full_name}</p></div>
+        <div><p class="field-label">Email</p><p>${c.email}</p></div>
+        <div><p class="field-label">Téléphone</p><p>${c.phone || "—"}</p></div>
+        <div><p class="field-label">Catégorie</p><p>${CAT_LABEL[c.category] || c.category}</p></div>
+        <div><p class="field-label">Quantité</p><p>${c.quantity}</p></div>
+        <div><p class="field-label">Budget</p><p>${c.budget || "—"}</p></div>
+        <div><p class="field-label">Statut</p>${badge(c.status)}</div>
+        <div><p class="field-label">Date</p><p>${fmtDate(c.created_at)}</p></div>
+        <div class="col-span-2"><p class="field-label">Description</p><p class="leading-relaxed">${c.description}</p></div>
+      </div>`;
+    openModal("modal-custom");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function updateCustomStatus(id, status) {
+  if (!status) return;
+  try {
+    await api(`/api/admin/custom-orders/${id}/status`, "PUT", { status });
+    toast("Statut mis à jour.");
+    loadCustomOrders();
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+/* ------------------------------------------------------------------
+   MESSAGES
+   ------------------------------------------------------------------ */
+async function loadMessages() {
+  try {
+    const msgs = await api("/api/admin/messages");
+    const tbody = document.getElementById("messages-tbody");
+    if (msgs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucun message.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = msgs.map((m) => `
+      <tr>
+        <td class="font-medium text-sm">${m.full_name}</td>
+        <td class="text-sm">${m.email}</td>
+        <td class="text-sm">${m.subject || "—"}</td>
+        <td class="text-sm" style="max-width:280px;">
+          <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.message}</div>
+        </td>
+        <td class="text-xs text-charcoal/50">${fmtDate(m.created_at)}</td>
+      </tr>`).join("");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+/* ------------------------------------------------------------------
+   NEWSLETTER
+   ------------------------------------------------------------------ */
+async function loadNewsletter() {
+  try {
+    const subs = await api("/api/admin/newsletter");
+    const tbody = document.getElementById("newsletter-tbody");
+    if (subs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucun abonné.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = subs.map((s, i) => `
+      <tr>
+        <td class="text-charcoal/40 text-xs">${i + 1}</td>
+        <td class="text-sm">${s.email}</td>
+        <td class="text-xs text-charcoal/50">${fmtDate(s.created_at)}</td>
+      </tr>`).join("");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}

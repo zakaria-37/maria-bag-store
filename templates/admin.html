@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Maria Bag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          ivory:    '#F6F3EC',
+          paper:    '#FBFAF8',
+          charcoal: '#17140F',
+          leather:  '#8B6A45',
+          brass:    '#A9793E',
+          stone:    '#CFC3AC',
+          bordeaux: '#5B2A2E',
+          admin:    '#1A1714',
+          sidebar:  '#211D18',
+        },
+        fontFamily: {
+          display: ['"Cormorant Garamond"', 'serif'],
+          body: ['"Jost"', 'sans-serif'],
+        },
+      }
+    }
+  }
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Jost', sans-serif; }
+
+  /* Sidebar nav links */
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px; border-radius: 6px;
+    font-size: 13px; letter-spacing: 0.06em;
+    color: rgba(246,243,236,0.55);
+    cursor: pointer; transition: all 0.15s;
+    text-transform: uppercase;
+  }
+  .nav-item:hover { background: rgba(246,243,236,0.06); color: rgba(246,243,236,0.9); }
+  .nav-item.active { background: rgba(169,121,62,0.18); color: #C49A5A; }
+  .nav-item .icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+       color: rgba(23,20,15,0.45); font-weight: 500; text-align: left;
+       padding: 10px 14px; border-bottom: 1px solid rgba(23,20,15,0.08); }
+  td { padding: 12px 14px; font-size: 13.5px; border-bottom: 1px solid rgba(23,20,15,0.06); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(23,20,15,0.02); }
+
+  /* Badges */
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 99px;
+    font-size: 11px; letter-spacing: 0.06em; font-weight: 500; text-transform: uppercase;
+  }
+  .badge-pending  { background:#FEF3C7; color:#92400E; }
+  .badge-confirmed{ background:#D1FAE5; color:#065F46; }
+  .badge-shipped  { background:#DBEAFE; color:#1E40AF; }
+  .badge-delivered{ background:#EDE9FE; color:#5B21B6; }
+  .badge-cancelled{ background:#FEE2E2; color:#991B1B; }
+  .badge-new      { background:#FEF3C7; color:#92400E; }
+  .badge-processing{background:#DBEAFE; color:#1E40AF;}
+  .badge-done     { background:#D1FAE5; color:#065F46; }
+
+  /* Fields */
+  .field-label { display:block; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(23,20,15,0.5); margin-bottom:5px; }
+  .field-input { width:100%; padding:9px 12px; border:1px solid rgba(23,20,15,0.18); border-radius:4px;
+                 background:white; font-size:13.5px; font-family:'Jost',sans-serif; color:#17140F;
+                 outline:none; transition:border-color 0.15s; }
+  .field-input:focus { border-color:#A9793E; }
+  select.field-input { cursor:pointer; }
+
+  /* Buttons */
+  .btn-primary { display:inline-flex; align-items:center; gap:7px; padding:9px 20px;
+                 background:#A9793E; color:white; border:none; border-radius:4px;
+                 font-family:'Jost',sans-serif; font-size:12px; letter-spacing:0.1em;
+                 text-transform:uppercase; cursor:pointer; transition:background 0.15s; }
+  .btn-primary:hover { background:#8B6A45; }
+  .btn-ghost  { display:inline-flex; align-items:center; gap:7px; padding:8px 18px;
+                border:1px solid rgba(23,20,15,0.2); background:transparent;
+                border-radius:4px; font-family:'Jost',sans-serif; font-size:12px;
+                letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:all 0.15s; }
+  .btn-ghost:hover { border-color:rgba(23,20,15,0.5); background:rgba(23,20,15,0.04); }
+  .btn-danger { background:#991B1B; } .btn-danger:hover { background:#7F1D1D; }
+  .btn-sm { padding:5px 12px; font-size:11px; }
+
+  /* Stat cards */
+  .stat-card { background:white; border:1px solid rgba(23,20,15,0.08); border-radius:8px; padding:22px 24px; }
+  .stat-value { font-family:'Cormorant Garamond',serif; font-size:36px; line-height:1; color:#17140F; }
+  .stat-label { font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(23,20,15,0.45); margin-top:4px; }
+  .stat-trend { font-size:12px; margin-top:8px; }
+
+  /* Modal */
+  .modal-overlay { position:fixed; inset:0; background:rgba(23,20,15,0.55); z-index:100; display:none; align-items:center; justify-content:center; padding:20px; }
+  .modal-overlay.open { display:flex; }
+  .modal-box { background:white; border-radius:8px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; position:relative; }
+
+  /* Toast */
+  #admin-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+                 background:#17140F; color:#F6F3EC; padding:10px 22px;
+                 border-radius:99px; font-size:13px; z-index:200;
+                 opacity:0; pointer-events:none; transition:opacity 0.25s; white-space:nowrap; }
+  #admin-toast.show { opacity:1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:5px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:rgba(23,20,15,0.15); border-radius:99px; }
+
+  /* Login screen */
+  #login-screen { position:fixed; inset:0; background:#1A1714; display:flex; align-items:center; justify-content:center; z-index:300; padding:16px; }
+  #app-shell { display:none; height:100vh; overflow:hidden; }
+
+  /* ---------------------------------------------------------------- */
+  /* Responsive layout — mobile & tablette                             */
+  /* ---------------------------------------------------------------- */
+  #menu-toggle-btn { display:none; }
+
+  @media (max-width: 1023px) {
+    #app-shell { position:relative; }
+    #sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      z-index: 60;
+      transform: translateX(-100%);
+      transition: transform .3s cubic-bezier(.19,1,.22,1);
+      box-shadow: 0 0 0 rgba(0,0,0,0);
+    }
+    #sidebar.open {
+      transform: translateX(0);
+      box-shadow: 20px 0 40px rgba(0,0,0,0.25);
+    }
+    #sidebar-overlay {
+      position: fixed; inset: 0; background: rgba(23,20,15,0.55);
+      z-index: 50; opacity: 0; pointer-events: none; transition: opacity .25s ease;
+    }
+    #sidebar-overlay.show { opacity: 1; pointer-events: auto; }
+    #menu-toggle-btn {
+      display: inline-flex; align-items:center; justify-content:center;
+      width: 34px; height: 34px; margin-right: 12px; flex-shrink:0;
+      background: transparent; border: none; cursor: pointer; color:#17140F;
+    }
+    #app-shell main { width: 100%; }
+    #app-shell .admin-topbar { padding: 0 14px !important; }
+    #app-shell .admin-main-inner { padding: 16px !important; }
+    #page-title { font-size: 19px !important; }
+  }
+
+  @media (max-width: 639px) {
+    .stat-value { font-size: 26px !important; }
+    .btn-primary, .btn-ghost { padding: 8px 14px !important; font-size: 11px !important; }
+    td, th { padding: 9px 10px !important; font-size: 12.5px !important; }
+    .modal-box { max-width: 100% !important; }
+  }
+</style>
+</head>
+<body class="bg-paper text-charcoal font-body antialiased">
+
+<!-- ============================================================ -->
+<!-- LOGIN                                                         -->
+<!-- ============================================================ -->
+<div id="login-screen">
+  <div style="width:100%;max-width:340px;">
+    <div class="text-center mb-10">
+      <p class="font-display text-ivory/50 text-sm tracking-[0.2em] uppercase mb-1">Maria Bag</p>
+      <h1 class="font-display text-ivory text-4xl">Administration</h1>
+    </div>
+    <div class="bg-white/5 border border-white/10 rounded-lg p-8">
+      <div class="mb-5">
+        <label class="field-label text-ivory/50">Mot de passe</label>
+        <input id="login-pw" type="password" class="field-input" placeholder="••••••••"
+               style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12);color:#F6F3EC;"
+               onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn-primary w-full justify-center" onclick="doLogin()">Accéder au panneau</button>
+      <p id="login-err" class="text-red-400 text-xs mt-3 text-center hidden">Mot de passe incorrect.</p>
+    </div>
+    <p class="text-center text-ivory/20 text-xs mt-6">Mot de passe par défaut : <span class="text-ivory/40">admin123</span></p>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- APP SHELL                                                     -->
+<!-- ============================================================ -->
+<div id="app-shell" class="flex">
+
+  <!-- OVERLAY (mobile) -->
+  <div id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" style="width:220px;min-height:100vh;background:#211D18;flex-shrink:0;display:flex;flex-direction:column;padding:0 10px 20px;">
+    <div style="padding:24px 6px 20px;border-bottom:1px solid rgba(246,243,236,0.07);margin-bottom:10px;">
+      <p class="font-display text-ivory/40 text-xs tracking-[0.2em] uppercase">Maria Bag</p>
+      <p class="font-display text-ivory text-2xl">Admin</p>
+    </div>
+
+    <nav class="flex flex-col gap-1 flex-1">
+      <div class="nav-item active" data-panel="dashboard">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Tableau de bord
+      </div>
+      <div class="nav-item" data-panel="products">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Produits
+      </div>
+      <div class="nav-item" data-panel="orders">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        Commandes
+      </div>
+      <div class="nav-item" data-panel="custom-orders">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Sur-mesure
+      </div>
+      <div class="nav-item" data-panel="messages">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Messages
+      </div>
+      <div class="nav-item" data-panel="newsletter">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Newsletter
+      </div>
+    </nav>
+
+    <div style="border-top:1px solid rgba(246,243,236,0.07);padding-top:12px;margin-top:8px;">
+      <div class="nav-item" onclick="logout()">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Déconnexion
+      </div>
+      <a href="/" class="nav-item" style="text-decoration:none;">
+        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Voir la boutique
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main style="flex:1;overflow-y:auto;height:100vh;background:#F6F3EC;min-width:0;">
+
+    <!-- Top bar -->
+    <div class="admin-topbar" style="height:58px;background:white;border-bottom:1px solid rgba(23,20,15,0.08);display:flex;align-items:center;padding:0 28px;position:sticky;top:0;z-index:10;">
+      <button id="menu-toggle-btn" onclick="openSidebar()" aria-label="Ouvrir le menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <h2 id="page-title" class="font-display text-2xl">Tableau de bord</h2>
+      <div style="margin-left:auto;display:flex;gap:8px;" id="top-bar-actions"></div>
+    </div>
+
+    <div class="admin-main-inner" style="padding:28px;">
+
+      <!-- ======== DASHBOARD ======== -->
+      <div id="panel-dashboard" class="panel active">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-products">—</div>
+            <div class="stat-label">Produits</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-orders">—</div>
+            <div class="stat-label">Commandes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-revenue">—</div>
+            <div class="stat-label">Chiffre d'affaires (DA)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-messages">—</div>
+            <div class="stat-label">Messages reçus</div>
+          </div>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;padding:20px;">
+            <p class="text-[11px] tracking-[0.12em] uppercase text-charcoal/40 mb-4">Dernières commandes</p>
+            <div id="dash-recent-orders"><p class="text-sm text-charcoal/40">Chargement…</p></div>
+          </div>
+          <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;padding:20px;">
+            <p class="text-[11px] tracking-[0.12em] uppercase text-charcoal/40 mb-4">Commandes sur mesure récentes</p>
+            <div id="dash-recent-custom"><p class="text-sm text-charcoal/40">Chargement…</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== PRODUCTS ======== -->
+      <div id="panel-products" class="panel">
+        <div class="flex gap-3 mb-5 flex-wrap">
+          <input id="product-search" type="text" class="field-input" placeholder="Rechercher un produit…" style="max-width:260px;" oninput="filterProducts()">
+          <select id="product-cat-filter" class="field-input" style="max-width:180px;" onchange="filterProducts()">
+            <option value="">Toutes catégories</option>
+            <option value="backpacks">Sacs à dos</option>
+            <option value="handbags">Sacs à main</option>
+            <option value="totes">Cabas</option>
+            <option value="travel">Voyage</option>
+          </select>
+        </div>
+        <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;overflow:hidden;">
+          <div id="products-table-wrap" style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produit</th>
+                  <th>Catégorie</th>
+                  <th>Prix (DA)</th>
+                  <th>Stock</th>
+                  <th>Note</th>
+                  <th>Vedette</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== ORDERS ======== -->
+      <div id="panel-orders" class="panel">
+        <div class="flex gap-3 mb-5 flex-wrap">
+          <select id="order-status-filter" class="field-input" style="max-width:180px;" onchange="loadOrders()">
+            <option value="">Tous les statuts</option>
+            <option value="pending">En attente</option>
+            <option value="confirmed">Confirmée</option>
+            <option value="shipped">Expédiée</option>
+            <option value="delivered">Livrée</option>
+            <option value="cancelled">Annulée</option>
+          </select>
+        </div>
+        <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Référence</th>
+                  <th>Client</th>
+                  <th>Ville</th>
+                  <th>Total (DA)</th>
+                  <th>Statut</th>
+                  <th>Date</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== CUSTOM ORDERS ======== -->
+      <div id="panel-custom-orders" class="panel">
+        <div class="flex gap-3 mb-5">
+          <select id="custom-status-filter" class="field-input" style="max-width:180px;" onchange="loadCustomOrders()">
+            <option value="">Tous les statuts</option>
+            <option value="new">Nouveau</option>
+            <option value="processing">En cours</option>
+            <option value="done">Traité</option>
+            <option value="cancelled">Annulé</option>
+          </select>
+        </div>
+        <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Client</th>
+                  <th>Email</th>
+                  <th>Téléphone</th>
+                  <th>Catégorie</th>
+                  <th>Budget</th>
+                  <th>Statut</th>
+                  <th>Date</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="custom-orders-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== MESSAGES ======== -->
+      <div id="panel-messages" class="panel">
+        <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nom</th>
+                  <th>Email</th>
+                  <th>Sujet</th>
+                  <th>Message</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody id="messages-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== NEWSLETTER ======== -->
+      <div id="panel-newsletter" class="panel">
+        <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;overflow:hidden;">
+          <div style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Email</th>
+                  <th>Inscrit le</th>
+                </tr>
+              </thead>
+              <tbody id="newsletter-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /padding wrapper -->
+  </main>
+</div><!-- /app-shell -->
+
+<!-- ============================================================ -->
+<!-- MODAL — Éditer produit                                        -->
+<!-- ============================================================ -->
+<div id="modal-product" class="modal-overlay" onclick="if(event.target===this)closeModal('modal-product')">
+  <div class="modal-box p-8">
+    <h3 class="font-display text-3xl mb-6" id="modal-product-title">Modifier le produit</h3>
+    <div class="grid gap-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="field-label">Nom *</label><input id="ep-name" class="field-input"></div>
+        <div>
+          <label class="field-label">Catégorie *</label>
+          <select id="ep-category" class="field-input">
+            <option value="backpacks">Sacs à dos</option>
+            <option value="handbags">Sacs à main</option>
+            <option value="totes">Cabas</option>
+            <option value="travel">Voyage</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="field-label">Prix (DA) *</label><input id="ep-price" type="number" class="field-input" min="0"></div>
+        <div><label class="field-label">Prix barré (DA)</label><input id="ep-compare-price" type="number" class="field-input" min="0" placeholder="Optionnel"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="field-label">Stock *</label><input id="ep-stock" type="number" class="field-input" min="0"></div>
+        <div><label class="field-label">Note (0–5)</label><input id="ep-rating" type="number" class="field-input" min="0" max="5" step="0.1"></div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="field-label">Matière</label><input id="ep-material" class="field-input"></div>
+        <div><label class="field-label">Couleur</label><input id="ep-color" class="field-input"></div>
+      </div>
+      <div><label class="field-label">Description *</label><textarea id="ep-description" rows="3" class="field-input"></textarea></div>
+      <div class="flex gap-6">
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input id="ep-featured" type="checkbox" class="w-4 h-4 accent-brass"> Produit vedette
+        </label>
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input id="ep-is-new" type="checkbox" class="w-4 h-4 accent-brass"> Nouveau
+        </label>
+      </div>
+
+      <div style="border-top:1px solid rgba(23,20,15,0.08);padding-top:14px;">
+        <label class="field-label">Photos du produit</label>
+        <p id="ep-images-hint" class="text-xs text-charcoal/40" style="margin:2px 0 10px;">
+          Enregistrez d'abord le produit (bouton « Enregistrer » ci-dessous), puis ajoutez ses photos ici.
+        </p>
+        <div id="ep-images-grid" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;"></div>
+        <input id="ep-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple
+          style="display:none" onchange="uploadProductImages(this.files)">
+        <button id="ep-images-add-btn" type="button" class="btn-ghost btn-sm" disabled
+          onclick="document.getElementById('ep-image-input').click()">+ Ajouter des photos</button>
+      </div>
+    </div>
+    <div class="flex justify-end gap-3 mt-7">
+      <button class="btn-ghost" onclick="closeModal('modal-product')">Annuler</button>
+      <button class="btn-primary" onclick="saveProduct()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL — Détail commande -->
+<div id="modal-order" class="modal-overlay" onclick="if(event.target===this)closeModal('modal-order')">
+  <div class="modal-box p-8">
+    <h3 class="font-display text-3xl mb-1">Commande</h3>
+    <p id="modal-order-ref" class="text-charcoal/40 text-sm mb-6"></p>
+    <div id="modal-order-content"></div>
+    <div class="flex justify-end gap-3 mt-7">
+      <button class="btn-ghost" onclick="closeModal('modal-order')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL — Détail sur-mesure -->
+<div id="modal-custom" class="modal-overlay" onclick="if(event.target===this)closeModal('modal-custom')">
+  <div class="modal-box p-8">
+    <h3 class="font-display text-3xl mb-6">Demande sur-mesure</h3>
+    <div id="modal-custom-content"></div>
+    <div class="flex justify-end gap-3 mt-7">
+      <button class="btn-ghost" onclick="closeModal('modal-custom')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="admin-toast"></div>
+
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
