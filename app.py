@@ -3,13 +3,19 @@ MARIA BAG — Serveur Flask
 Vente cabas, valises & sacs — fabricant et revendeur de sacs.
 
 Base de données : Supabase (PostgreSQL via psycopg2)
+Stockage images : Supabase Storage (bucket "products")
 
 Variables d'environnement requises :
-    DATABASE_URL  — postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres
+    DATABASE_URL        — postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres
+    SUPABASE_URL        — https://<ref>.supabase.co
+    SUPABASE_KEY        — votre clé service_role (Settings → API → service_role)
+    SUPABASE_BUCKET     — nom du bucket (défaut: products)
 
 Lancement :
-    pip install flask psycopg2-binary gunicorn
+    pip install flask psycopg2-binary gunicorn supabase
     export DATABASE_URL="postgresql://..."
+    export SUPABASE_URL="https://xxxx.supabase.co"
+    export SUPABASE_KEY="your-service-role-key"
     python app.py
 Puis ouvrir http://127.0.0.1:5000
 """
@@ -25,12 +31,17 @@ import psycopg2.extras
 
 from flask import Flask, g, jsonify, request, render_template, abort
 from werkzeug.utils import secure_filename
+from supabase import create_client, Client
 
 BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
-UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads", "products")
 ALLOWED_IMAGE_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "")
+DATABASE_URL    = os.environ.get("DATABASE_URL", "")
+SUPABASE_URL    = os.environ.get("SUPABASE_URL", "")
+SUPABASE_KEY    = os.environ.get("SUPABASE_KEY", "")
+SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "products")
+
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = Flask(__name__)
 app.config["JSON_SORT_KEYS"] = False
@@ -220,7 +231,6 @@ def seed_if_empty(cur):
 
 
 def init_db():
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
     conn = psycopg2.connect(DATABASE_URL, cursor_factory=psycopg2.extras.RealDictCursor)
     try:
         with conn:
@@ -690,7 +700,6 @@ def admin_upload_product_images(product_id):
     except (TypeError, ValueError):
         current = []
 
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
     saved, rejected = [], []
     for f in files:
         original = secure_filename(f.filename)
@@ -699,9 +708,18 @@ def admin_upload_product_images(product_id):
             rejected.append(f.filename)
             continue
         fname = f"{product_id}-{uuid.uuid4().hex[:10]}.{ext}"
-        f.save(os.path.join(UPLOAD_DIR, fname))
-        saved.append(fname)
-        current.append(fname)
+        mime = f"image/{ext if ext != 'jpg' else 'jpeg'}"
+        file_bytes = f.read()
+        # Upload vers Supabase Storage
+        supabase.storage.from_(SUPABASE_BUCKET).upload(
+            fname,
+            file_bytes,
+            {"content-type": mime, "upsert": "true"},
+        )
+        # Récupère l'URL publique permanente
+        public_url = supabase.storage.from_(SUPABASE_BUCKET).get_public_url(fname)
+        saved.append(public_url)
+        current.append(public_url)
 
     if not saved:
         return jsonify({
@@ -751,9 +769,13 @@ def admin_delete_product_image(product_id):
         )
     db.commit()
 
-    fpath = os.path.join(UPLOAD_DIR, filename)
-    if os.path.isfile(fpath):
-        os.remove(fpath)
+    # Supprime depuis Supabase Storage
+    # filename peut être une URL publique complète — on extrait juste le nom du fichier
+    storage_key = filename.split("/")[-1]
+    try:
+        supabase.storage.from_(SUPABASE_BUCKET).remove([storage_key])
+    except Exception:
+        pass  # Si déjà supprimé ou introuvable, on continue
 
     return jsonify({"message": "Photo supprimée.", "images": current})
 
