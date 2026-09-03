@@ -226,16 +226,18 @@
   /* Filtre & recherche                                             */
   /* ------------------------------------------------------------ */
   function initFilterBar() {
-    const filters = $$("[data-filter]");
+    // Les pastilles de catégorie utilisent data-cat="..." (pas data-filter)
+    // et les classes pill / pill-active (pas .active) dans index.html.
+    const filters = $$("#filter-pills [data-cat]");
     filters.forEach((f) => f.addEventListener("click", () => {
-      const val = f.getAttribute("data-filter");
+      const val = f.getAttribute("data-cat");
       filterByCategory(val);
-      $$("[data-filter]").forEach((x) => x.classList.remove("active"));
-      f.classList.add("active");
+      $$("#filter-pills [data-cat]").forEach((x) => x.classList.remove("pill-active"));
+      f.classList.add("pill-active");
     }));
-    $$("[data-filter]")[0]?.classList.add("active");
 
-    const search = $("#search-products");
+    // L'input de recherche s'appelle #search-input dans index.html.
+    const search = $("#search-input");
     if (search) {
       search.addEventListener("input", (e) => {
         clearTimeout(searchDebounce);
@@ -244,12 +246,14 @@
       });
     }
 
-    $$("[data-sort]").forEach((s) => {
-      s.addEventListener("click", () => {
-        state.sort = s.getAttribute("data-sort");
+    // Le tri est un <select id="sort-select">, pas des boutons [data-sort].
+    const sortSelect = $("#sort-select");
+    if (sortSelect) {
+      sortSelect.addEventListener("change", (e) => {
+        state.sort = e.target.value;
         fetchProducts();
       });
-    });
+    }
   }
 
   function filterByCategory(slug) {
@@ -283,7 +287,7 @@
   }
 
   function showCatalogError() {
-    const grid = $("#products-grid");
+    const grid = $("#product-grid");
     if (!grid) return;
     grid.innerHTML = `
       <div style="grid-column:1/-1;text-align:center;padding:48px 16px;">
@@ -325,9 +329,9 @@
     // Tri
     if (state.sort === "newest") {
       filtered.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-    } else if (state.sort === "price-asc") {
+    } else if (state.sort === "price_asc") {
       filtered.sort((a, b) => a.price - b.price);
-    } else if (state.sort === "price-desc") {
+    } else if (state.sort === "price_desc") {
       filtered.sort((a, b) => b.price - a.price);
     } else if (state.sort === "rating") {
       filtered.sort((a, b) => b.rating - a.rating);
@@ -337,11 +341,28 @@
 
     renderProducts(filtered);
     renderCategoryCards();
+
+    const meta = $("#results-meta");
+    if (meta) {
+      meta.textContent = filtered.length
+        ? `${filtered.length} pièce${filtered.length > 1 ? "s" : ""}`
+        : "";
+    }
   }
 
   function renderProducts(products) {
-    const grid = $("#products-grid");
+    const grid = $("#product-grid");
+    const emptyState = $("#empty-state");
     if (!grid) return;
+
+    if (!products.length) {
+      grid.innerHTML = "";
+      grid.classList.add("hidden");
+      if (emptyState) emptyState.classList.remove("hidden");
+      return;
+    }
+    grid.classList.remove("hidden");
+    if (emptyState) emptyState.classList.add("hidden");
 
     grid.innerHTML = products.map((p) => {
       const tone = toneFor(p.image_seed);
