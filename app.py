@@ -239,96 +239,220 @@ def init_db():
                 # Migration douce : ajoute la colonne images si absente.
                 cur.execute("""
                     SELECT column_name FROM information_schema.columns
-                    WHERE table_name = 'products' AND column_name = 'images'
+                    WHERE table_name='products' AND column_name='images'
                 """)
                 if not cur.fetchone():
-                    cur.execute("ALTER TABLE products ADD COLUMN images TEXT DEFAULT '[]'")
+                    cur.execute(
+                        "ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'"
+                    )
                 seed_if_empty(cur)
-            conn.commit()
     finally:
         conn.close()
 
 
-# --------------------------------------------------------------------------
-# Routes publiques
-# --------------------------------------------------------------------------
+def row_to_product(row):
+    d = dict(row)
+    d["in_stock"]  = d["stock"] > 0
+    d["featured"]  = bool(d["featured"])
+    d["is_new"]    = bool(d["is_new"])
+    d["currency"]  = CURRENCY_LABEL
+    try:
+        d["images"] = json.loads(d.get("images") or "[]")
+    except (TypeError, ValueError):
+        d["images"] = []
+    return d
 
-# ----- Vue publique -----
+
+# --------------------------------------------------------------------------
+# Pages
+# --------------------------------------------------------------------------
 
 @app.route("/")
 def index():
     return render_template("index.html")
 
 
-# ----- Produits (publics) -----
+# --------------------------------------------------------------------------
+# API — Catalogue
+# --------------------------------------------------------------------------
 
 @app.route("/api/categories")
-def list_categories():
-    return jsonify(CATEGORIES)
+def api_categories():
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute("SELECT category, COUNT(*) AS c FROM products GROUP BY category")
+        count_map = {r["category"]: r["c"] for r in cur.fetchall()}
+    data = [{**cat, "count": count_map.get(cat["slug"], 0)} for cat in CATEGORIES]
+    return jsonify(data)
 
 
 @app.route("/api/products")
-def list_products():
+def api_products():
     db = get_db()
+    category  = request.args.get("category", "").strip()
+    search    = request.args.get("search",   "").strip()
+    sort      = request.args.get("sort", "featured")
+    max_price = request.args.get("max_price", type=float)
+    only_new  = request.args.get("new") == "1"
+
+    query  = "SELECT * FROM products WHERE 1=1"
+    params = []
+
+    if category and category != "all":
+        query += " AND category = %s"
+        params.append(category)
+
+    if search:
+        query += " AND (name ILIKE %s OR description ILIKE %s OR material ILIKE %s)"
+        like = f"%{search}%"
+        params.extend([like, like, like])
+
+    if max_price is not None:
+        query += " AND price <= %s"
+        params.append(max_price)
+
+    if only_new:
+        query += " AND is_new = 1"
+
+    sort_map = {
+        "featured":   "featured DESC, rating DESC",
+        "price_asc":  "price ASC",
+        "price_desc": "price DESC",
+        "newest":     "created_at DESC",
+        "rating":     "rating DESC",
+        "name":       "name ASC",
+    }
+    query += " ORDER BY " + sort_map.get(sort, sort_map["featured"])
+
     with db.cursor() as cur:
-        cur.execute("""
-            SELECT * FROM products
-            ORDER BY featured DESC, created_at DESC
-        """)
-        rows = cur.fetchall()
-    products = []
-    for row in rows:
-        p = dict(row)
-        try:
-            p["images"] = json.loads(p.get("images") or "[]")
-        except (TypeError, ValueError):
-            p["images"] = []
-        products.append(p)
-    return jsonify(products)
+        cur.execute(query, params)
+        products = [row_to_product(r) for r in cur.fetchall()]
+    return jsonify({"count": len(products), "currency": CURRENCY_LABEL, "products": products})
 
 
 @app.route("/api/products/<int:product_id>")
-def get_product(product_id):
+def api_product_detail(product_id):
     db = get_db()
     with db.cursor() as cur:
         cur.execute("SELECT * FROM products WHERE id = %s", (product_id,))
         row = cur.fetchone()
-    if not row:
-        return jsonify({"error": "Produit introuvable."}), 404
+        if row is None:
+            abort(404, description="Produit introuvable")
+        product = row_to_product(row)
+        cur.execute(
+            "SELECT * FROM products WHERE category = %s AND id != %s ORDER BY RANDOM() LIMIT 4",
+            (product["category"], product_id),
+        )
+        product["related"] = [row_to_product(r) for r in cur.fetchall()]
+    return jsonify(product)
 
-    p = dict(row)
-    try:
-        p["images"] = json.loads(p.get("images") or "[]")
-    except (TypeError, ValueError):
-        p["images"] = []
 
-    # Récupère produits similaires
+@app.route("/api/products/featured")
+def api_products_featured():
+    db = get_db()
     with db.cursor() as cur:
-        cur.execute("""
-            SELECT * FROM products
-            WHERE category = %s AND id != %s
-            ORDER BY RANDOM()
-            LIMIT 6
-        """, (p["category"], product_id))
-        related = cur.fetchall()
-
-    p["related"] = []
-    for r in related:
-        r_dict = dict(r)
-        try:
-            r_dict["images"] = json.loads(r_dict.get("images") or "[]")
-        except (TypeError, ValueError):
-            r_dict["images"] = []
-        p["related"].append(r_dict)
-
-    return jsonify(p)
+        cur.execute("SELECT * FROM products WHERE featured = 1 ORDER BY RANDOM() LIMIT 8")
+        rows = cur.fetchall()
+    return jsonify([row_to_product(r) for r in rows])
 
 
-# ----- Commandes (publiques) -----
+# --------------------------------------------------------------------------
+# API — Commandes sur mesure
+# --------------------------------------------------------------------------
+
+@app.route("/api/custom-order", methods=["POST"])
+def api_custom_order():
+    data = request.get_json(silent=True) or {}
+    required = ["full_name", "email", "category", "description"]
+    missing  = [f for f in required if not str(data.get(f, "")).strip()]
+    if missing:
+        return jsonify({"error": f"Champ(s) requis manquant(s) : {', '.join(missing)}"}), 400
+
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute(
+            """INSERT INTO custom_orders
+               (full_name, email, phone, category, quantity, budget, description, created_at)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (
+                data["full_name"].strip(),
+                data["email"].strip(),
+                str(data.get("phone", "")).strip(),
+                data["category"].strip(),
+                int(data.get("quantity", 1) or 1),
+                str(data.get("budget", "")).strip(),
+                data["description"].strip(),
+                datetime.utcnow().isoformat(),
+            ),
+        )
+    db.commit()
+    return jsonify({
+        "message": "Votre demande de commande sur mesure a bien été reçue. Notre "
+                   "atelier vous recontactera sous 2 jours ouvrés.",
+    }), 201
+
+
+# --------------------------------------------------------------------------
+# API — Contact
+# --------------------------------------------------------------------------
+
+@app.route("/api/contact", methods=["POST"])
+def api_contact():
+    data = request.get_json(silent=True) or {}
+    required = ["full_name", "email", "message"]
+    missing  = [f for f in required if not str(data.get(f, "")).strip()]
+    if missing:
+        return jsonify({"error": f"Champ(s) requis manquant(s) : {', '.join(missing)}"}), 400
+
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute(
+            """INSERT INTO contact_messages (full_name, email, subject, message, created_at)
+               VALUES (%s,%s,%s,%s,%s)""",
+            (
+                data["full_name"].strip(),
+                data["email"].strip(),
+                str(data.get("subject", "")).strip(),
+                data["message"].strip(),
+                datetime.utcnow().isoformat(),
+            ),
+        )
+    db.commit()
+    return jsonify({"message": "Merci — votre message a bien été transmis à notre équipe."}), 201
+
+
+# --------------------------------------------------------------------------
+# API — Newsletter
+# --------------------------------------------------------------------------
+
+@app.route("/api/newsletter", methods=["POST"])
+def api_newsletter():
+    data  = request.get_json(silent=True) or {}
+    email = str(data.get("email", "")).strip()
+    if not email or "@" not in email:
+        return jsonify({"error": "Merci de saisir une adresse email valide."}), 400
+
+    db = get_db()
+    try:
+        with db.cursor() as cur:
+            cur.execute(
+                "INSERT INTO newsletter (email, created_at) VALUES (%s, %s)",
+                (email, datetime.utcnow().isoformat()),
+            )
+        db.commit()
+    except psycopg2.errors.UniqueViolation:
+        db.rollback()
+        return jsonify({"message": "Vous êtes déjà inscrit(e) à la newsletter."}), 200
+    return jsonify({"message": "Inscription confirmée ! Bienvenue dans la maison Maria Bag."}), 201
+
+
+# --------------------------------------------------------------------------
+# API — Panier / Commande
+# --------------------------------------------------------------------------
 
 @app.route("/api/orders", methods=["POST"])
-def create_order():
-    data = request.get_json(silent=True) or {}
+def api_create_order():
+    data    = request.get_json(silent=True) or {}
     required = ["full_name", "email", "phone", "address", "city", "items"]
     missing  = [f for f in required if not data.get(f)]
     if missing:
@@ -351,7 +475,6 @@ def create_order():
                 continue
             line_total = row["price"] * qty
             subtotal  += line_total
-            # CORRECTION: Ajouter la couleur à l'article sauvegardé
             verified_items.append({
                 "id": row["id"], "name": row["name"], "price": row["price"],
                 "qty": qty, "color": item.get("color", ""), "line_total": line_total,
@@ -393,224 +516,143 @@ def create_order():
     }), 201
 
 
-# ----- Commandes sur-mesure (publiques) -----
-
-@app.route("/api/custom-order", methods=["POST"])
-def create_custom_order():
-    data = request.get_json(silent=True) or {}
-    required = ["full_name", "email", "category", "description"]
-    missing  = [f for f in required if not data.get(f)]
-    if missing:
-        return jsonify({"error": f"Champ(s) requis manquant(s) : {', '.join(missing)}"}), 400
-
+@app.route("/api/orders/<reference>")
+def api_get_order(reference):
     db = get_db()
     with db.cursor() as cur:
-        cur.execute(
-            """INSERT INTO custom_orders
-               (full_name, email, phone, category, quantity, budget, description, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
-            (
-                data["full_name"].strip(),
-                data["email"].strip(),
-                str(data.get("phone", "")).strip(),
-                data["category"].strip(),
-                int(data.get("quantity", 1)),
-                str(data.get("budget", "")).strip(),
-                data["description"].strip(),
-                datetime.utcnow().isoformat(),
-            ),
-        )
-    db.commit()
-
-    return jsonify({
-        "message": "Merci pour votre demande sur-mesure. Nous vous recontacterons sous peu."
-    }), 201
-
-
-# ----- Contact (publique) -----
-
-@app.route("/api/contact", methods=["POST"])
-def create_contact():
-    data = request.get_json(silent=True) or {}
-    required = ["full_name", "email", "message"]
-    missing  = [f for f in required if not data.get(f)]
-    if missing:
-        return jsonify({"error": f"Champ(s) requis manquant(s) : {', '.join(missing)}"}), 400
-
-    db = get_db()
-    with db.cursor() as cur:
-        cur.execute(
-            """INSERT INTO contact_messages
-               (full_name, email, subject, message, created_at)
-               VALUES (%s, %s, %s, %s, %s)""",
-            (
-                data["full_name"].strip(),
-                data["email"].strip(),
-                str(data.get("subject", "")).strip(),
-                data["message"].strip(),
-                datetime.utcnow().isoformat(),
-            ),
-        )
-    db.commit()
-
-    return jsonify({
-        "message": "Merci pour votre message. Nous vous répondrons très bientôt."
-    }), 201
-
-
-# ----- Newsletter (publique) -----
-
-@app.route("/api/newsletter", methods=["POST"])
-def subscribe_newsletter():
-    data = request.get_json(silent=True) or {}
-    email = str(data.get("email", "")).strip().lower()
-    if not email or "@" not in email:
-        return jsonify({"error": "Adresse email valide requise."}), 400
-
-    db = get_db()
-    with db.cursor() as cur:
-        cur.execute("SELECT 1 FROM newsletter WHERE email = %s", (email,))
-        if cur.fetchone():
-            return jsonify({"message": "Vous êtes déjà inscrit(e)."}), 200
-
-        cur.execute(
-            "INSERT INTO newsletter (email, created_at) VALUES (%s, %s)",
-            (email, datetime.utcnow().isoformat()),
-        )
-    db.commit()
-
-    return jsonify({
-        "message": "Inscription à la newsletter réussie !"
-    }), 201
+        cur.execute("SELECT * FROM orders WHERE reference = %s", (reference,))
+        row = cur.fetchone()
+    if row is None:
+        abort(404, description="Commande introuvable")
+    order = dict(row)
+    order["items"] = json.loads(order.pop("items_json"))
+    return jsonify(order)
 
 
 # --------------------------------------------------------------------------
-# Routes Admin
+# Gestion des erreurs
 # --------------------------------------------------------------------------
 
-UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads", "products")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+@app.errorhandler(404)
+def not_found(e):
+    if request.path.startswith("/api/"):
+        return jsonify({"error": str(e.description)}), 404
+    if request.path.startswith("/admin"):
+        return jsonify({"error": "Page introuvable."}), 404
+    return render_template("index.html"), 200
 
-def api(path, method="GET", data=None):
-    """Internal API helper for admin operations."""
-    pass
 
-# ----- Admin (authentification simple) -----
+@app.errorhandler(500)
+def server_error(e):
+    return jsonify({"error": "Erreur interne du serveur."}), 500
+
+
+# --------------------------------------------------------------------------
+# Administration — Page
+# --------------------------------------------------------------------------
 
 @app.route("/admin")
-def admin_panel():
+def admin_page():
     return render_template("admin.html")
 
 
-# ----- Produits (Admin) -----
+# --------------------------------------------------------------------------
+# Administration — API
+# --------------------------------------------------------------------------
 
-@app.route("/api/admin/products", methods=["GET"])
-def admin_list_products():
+@app.route("/api/admin/stats")
+def admin_stats():
     db = get_db()
     with db.cursor() as cur:
-        cur.execute("SELECT * FROM products ORDER BY created_at DESC")
-        rows = cur.fetchall()
-    products = []
-    for row in rows:
-        p = dict(row)
-        try:
-            p["images"] = json.loads(p.get("images") or "[]")
-        except (TypeError, ValueError):
-            p["images"] = []
-        products.append(p)
-    return jsonify(products)
+        cur.execute("SELECT COUNT(*) AS c FROM products");        products = cur.fetchone()["c"]
+        cur.execute("SELECT COUNT(*) AS c FROM orders");          orders   = cur.fetchone()["c"]
+        cur.execute(
+            "SELECT COALESCE(SUM(subtotal),0) AS s FROM orders WHERE status != 'cancelled'"
+        );                                                         revenue  = cur.fetchone()["s"]
+        cur.execute("SELECT COUNT(*) AS c FROM contact_messages"); messages = cur.fetchone()["c"]
+    return jsonify({"products": products, "orders": orders,
+                    "revenue": revenue,   "messages": messages})
 
+
+# ----- Products (Admin CRUD) -----
 
 @app.route("/api/admin/products", methods=["POST"])
 def admin_create_product():
-    data = request.get_json(silent=True) or {}
-    required = ["name", "category", "price", "stock", "description"]
-    if not all(data.get(f) for f in required if f not in ["compare_price"]):
-        return jsonify({"error": "Champs requis manquants."}), 400
+    data    = request.get_json(silent=True) or {}
+    required = ["name", "category", "price", "description"]
+    missing  = [f for f in required if not str(data.get(f, "")).strip()]
+    if missing:
+        return jsonify({"error": f"Champ(s) requis : {', '.join(missing)}"}), 400
 
-    slug = f"{data['category']}-{data['name'].lower().replace(' ', '-')}"
-    db = get_db()
+    name = data["name"].strip()
+    slug = f"{data['category']}-{name.lower().replace(' ', '-')}-{random.randint(1000,9999)}"
+    now  = datetime.utcnow().isoformat()
+    db   = get_db()
     with db.cursor() as cur:
         cur.execute(
             """INSERT INTO products
                (name, slug, category, price, compare_price, description, material, color,
                 image_seed, stock, featured, is_new, rating, created_at)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+               RETURNING id""",
             (
-                str(data.get("name", "")).strip(),
-                slug,
-                str(data.get("category", "")).strip(),
-                int(data.get("price", 0)),
-                data.get("compare_price") or None,
-                str(data.get("description", "")).strip(),
+                name, slug, data["category"].strip(),
+                int(data["price"]),
+                int(data["compare_price"]) if data.get("compare_price") else None,
+                data["description"].strip(),
                 str(data.get("material", "")).strip(),
                 str(data.get("color", "")).strip(),
-                f"mariabag-{slug}",
+                f"mariabag-admin-{random.randint(100,999)}",
                 int(data.get("stock", 0)),
-                1 if data.get("featured") else 0,
-                1 if data.get("is_new") else 0,
+                int(data.get("featured", 0)),
+                int(data.get("is_new", 0)),
                 float(data.get("rating", 4.5)),
-                datetime.utcnow().isoformat(),
+                now,
             ),
         )
+        new_id = cur.fetchone()["id"]
     db.commit()
-
-    with db.cursor() as cur:
-        cur.execute("SELECT id FROM products WHERE slug = %s", (slug,))
-        row = cur.fetchone()
-        product_id = row["id"]
-
-    return jsonify({"id": product_id, "message": "Produit créé."}), 201
+    return jsonify({"message": "Produit créé.", "id": new_id}), 201
 
 
-@app.route("/api/admin/products/<int:product_id>", methods=["GET"])
-def admin_get_product(product_id):
+@app.route("/api/admin/products")
+def admin_list_products():
     db = get_db()
     with db.cursor() as cur:
-        cur.execute("SELECT * FROM products WHERE id = %s", (product_id,))
-        row = cur.fetchone()
-    if not row:
-        return jsonify({"error": "Produit introuvable."}), 404
-
-    p = dict(row)
-    try:
-        p["images"] = json.loads(p.get("images") or "[]")
-    except (TypeError, ValueError):
-        p["images"] = []
-    return jsonify(p)
+        cur.execute("SELECT * FROM products ORDER BY created_at DESC")
+        rows = cur.fetchall()
+    return jsonify([row_to_product(r) for r in rows])
 
 
 @app.route("/api/admin/products/<int:product_id>", methods=["PUT"])
 def admin_update_product(product_id):
     data = request.get_json(silent=True) or {}
-    db = get_db()
-
-    updatable = {
-        "name": str, "category": str, "price": int, "compare_price": int,
-        "description": str, "stock": int, "featured": int, "is_new": int,
-        "material": str, "color": str,
-    }
-
-    updates = []
-    values  = []
-    for key, cast in updatable.items():
-        if key in data:
-            v = data[key]
-            if v is not None:
-                v = cast(v) if v != "" else None
-            updates.append(f"{key} = %s")
-            values.append(v)
-
-    if not updates:
-        return jsonify({"error": "Aucune donnée à mettre à jour."}), 400
-
-    values.append(product_id)
-    query = f"UPDATE products SET {', '.join(updates)} WHERE id = %s"
-
+    db   = get_db()
     with db.cursor() as cur:
-        cur.execute(query, values)
-    db.commit()
+        cur.execute("SELECT id FROM products WHERE id = %s", (product_id,))
+        if not cur.fetchone():
+            return jsonify({"error": "Produit introuvable."}), 404
 
+        updatable = {
+            "name": str, "category": str, "description": str,
+            "material": str, "color": str,
+            "price": int,
+            "compare_price": lambda v: int(v) if v else None,
+            "stock": int, "featured": int, "is_new": int,
+            "rating": float,
+        }
+        fields, params = [], []
+        for key, cast in updatable.items():
+            if key in data:
+                fields.append(f"{key} = %s")
+                params.append(cast(data[key]) if data[key] not in (None, "") else None)
+
+        if not fields:
+            return jsonify({"error": "Aucun champ à mettre à jour."}), 400
+
+        params.append(product_id)
+        cur.execute(f"UPDATE products SET {', '.join(fields)} WHERE id = %s", params)
+    db.commit()
     return jsonify({"message": "Produit mis à jour."})
 
 
@@ -618,30 +660,17 @@ def admin_update_product(product_id):
 def admin_delete_product(product_id):
     db = get_db()
     with db.cursor() as cur:
-        cur.execute("SELECT images FROM products WHERE id = %s", (product_id,))
+        cur.execute("SELECT id, images FROM products WHERE id = %s", (product_id,))
         row = cur.fetchone()
-
-    if not row:
-        return jsonify({"error": "Produit introuvable."}), 404
-
-    try:
-        images = json.loads(row["images"] or "[]")
-    except (TypeError, ValueError):
-        images = []
-
-    with db.cursor() as cur:
+        if not row:
+            return jsonify({"error": "Produit introuvable."}), 404
         cur.execute("DELETE FROM products WHERE id = %s", (product_id,))
     db.commit()
 
-    # Supprime depuis Supabase Storage
-    for fname in images:
-        storage_key = fname.split("/")[-1] if fname.startswith("http") else fname
-        try:
-            supabase.storage.from_(SUPABASE_BUCKET).remove([storage_key])
-        except Exception:
-            pass
-
-    # Supprime aussi les fichiers locaux si présents
+    try:
+        images = json.loads(row["images"]) if row["images"] else []
+    except (TypeError, ValueError):
+        images = []
     for fname in images:
         fpath = os.path.join(UPLOAD_DIR, fname)
         if os.path.isfile(fpath):
