@@ -263,7 +263,9 @@
   async function fetchProducts() {
     try {
       const res = await fetch(API.products);
-      state.products = await res.json();
+      const data = await res.json();
+      // Extraire les produits de l'objet API (qui a count, currency, products)
+      state.products = Array.isArray(data) ? data : (data.products || []);
     } catch (err) {
       console.error("Erreur chargement produits", err);
       state.products = [];
