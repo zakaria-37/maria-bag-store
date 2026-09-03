@@ -105,7 +105,9 @@ function closeModal(id) { document.getElementById(id).classList.remove("open"); 
    Image helpers (same logic as main.js)
    ------------------------------------------------------------------ */function productImageURL(p) {
   if (p.images && p.images.length) {
-    return `/static/uploads/products/${p.images[0]}`;
+    const img0 = p.images[0];
+    if (img0.startsWith("http://") || img0.startsWith("https://")) return img0;
+    return `/static/uploads/products/${img0}`;
   }
   return null;
 }
@@ -378,7 +380,7 @@ function renderProductImages() {
 
   grid.innerHTML = editingProductImages.map((fname, i) => `
     <div class="ep-img-thumb" style="position:relative;width:76px;height:92px;border-radius:4px;overflow:hidden;background:#EDE7DA;flex-shrink:0;">
-      <img src="/static/uploads/products/${fname}" alt="Photo ${i + 1}"
+      <img src="${fname.startsWith('http')?fname:'/static/uploads/products/'+fname}" alt="Photo ${i + 1}"
         style="width:100%;height:100%;object-fit:cover;">
       ${i === 0 ? `<span style="position:absolute;left:3px;bottom:3px;font-size:9px;letter-spacing:.04em;background:rgba(23,20,15,0.75);color:#fff;padding:1px 5px;border-radius:2px;">PRINCIPALE</span>` : ""}
       <button type="button" title="Supprimer cette photo" onclick="deleteProductImage('${fname.replace(/'/g, "\\'")}')"
