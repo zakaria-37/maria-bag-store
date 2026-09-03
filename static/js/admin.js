@@ -549,7 +549,7 @@ async function openOrder(id) {
     document.getElementById("modal-order-ref").textContent = o.reference;
     const items = (o.items || []).map((it) =>
       `<div class="flex justify-between text-sm py-1 border-b border-charcoal/5">
-        <span>${it.name} × ${it.qty}</span>
+        <span>${it.name} × ${it.qty}${it.color ? ` - ${it.color}` : ""}</span>
         <span class="font-medium">${fmtPrice(it.line_total)}</span>
       </div>`).join("");
     document.getElementById("modal-order-content").innerHTML = `
