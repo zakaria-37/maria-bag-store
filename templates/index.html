@@ -445,9 +445,9 @@
 <!-- ============================================================ -->
 <div id="product-modal" class="fixed inset-0 z-50 hidden">
   <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" data-close-modal></div>
-  <div class="absolute inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 bg-paper max-w-3xl w-full max-h-[88vh] overflow-y-auto modal-panel">
-    <button data-close-modal class="absolute top-5 right-5 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-ivory/90 hover:bg-ivory">✕</button>
-    <div id="product-modal-content" class="grid sm:grid-cols-2"><!-- injecté --></div>
+  <div class="absolute inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 bg-paper max-w-4xl w-full max-h-[92vh] overflow-hidden modal-panel" style="border-radius:6px;display:flex;flex-direction:column;">
+    <button data-close-modal class="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-ivory/90 hover:bg-ivory" style="font-size:16px;">✕</button>
+    <div id="product-modal-content" style="display:grid;grid-template-columns:1fr 1fr;overflow:hidden;max-height:92vh;"><!-- injecté --></div>
   </div>
 </div>
 

@@ -459,7 +459,13 @@
       </div>
       <div class="grid grid-cols-2 gap-4">
         <div><label class="field-label">Matière</label><input id="ep-material" class="field-input"></div>
-        <div><label class="field-label">Couleur</label><input id="ep-color" class="field-input"></div>
+        <div>
+          <label class="field-label">Couleur(s)</label>
+          <!-- Hidden input stores comma-separated selected colors -->
+          <input type="hidden" id="ep-color">
+          <div id="ep-color-swatches" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:6px;"></div>
+          <p style="font-size:11px;color:rgba(23,20,15,.4);margin-top:2px;">Cliquez pour sélectionner / désélectionner</p>
+        </div>
       </div>
       <div><label class="field-label">Description *</label><textarea id="ep-description" rows="3" class="field-input"></textarea></div>
       <div class="flex gap-6">

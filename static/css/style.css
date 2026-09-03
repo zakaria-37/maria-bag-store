@@ -293,3 +293,48 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   0% { background-position: 100% 50%; }
   100% { background-position: 0 50%; }
 }
+
+/* ============================================================
+   PRODUCT MODAL — ENHANCED GALLERY + COLORS
+   ============================================================ */
+
+/* On mobile: stack image above info */
+@media (max-width: 639px) {
+  #product-modal-content {
+    grid-template-columns: 1fr !important;
+    overflow-y: auto !important;
+    max-height: 92vh !important;
+  }
+  #product-modal-content > div:first-child {
+    min-height: 260px !important;
+    max-height: 280px !important;
+  }
+}
+
+/* Thumbnail strip */
+#modal-thumbs {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23,20,15,.15) transparent;
+}
+#modal-thumbs::-webkit-scrollbar { width: 3px; }
+#modal-thumbs::-webkit-scrollbar-thumb { background: rgba(23,20,15,.2); border-radius: 2px; }
+
+.modal-thumb { transition: border-color .15s, transform .12s; }
+.modal-thumb:hover { transform: scale(1.05); }
+
+/* Main product image fade transition */
+.modal-prod-img { transition: opacity 0.3s ease !important; }
+
+/* Color swatch hover */
+.modal-color-swatch:hover { transform: scale(1.15); }
+
+/* Right panel scrollable */
+#product-modal-content > div:last-child {
+  overflow-y: auto;
+  max-height: 92vh;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(23,20,15,.1) transparent;
+}
+
+/* Admin color swatches */
+.admin-color-swatch:hover { transform: scale(1.15); }

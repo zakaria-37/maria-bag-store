@@ -5,6 +5,62 @@
 
 "use strict";
 
+/* Color palette — doit correspondre à celle du front (main.js) */
+const ADMIN_COLOR_HEX = {
+  Noir: "#1c1a16", Cognac: "#a9713f", Ivoire: "#efe8d8",
+  "Terre cuite": "#b5623f", Olive: "#6f6b45", Sable: "#c9b98f",
+  Bordeaux: "#5b2a2e", Camel: "#c08a4e",
+};
+const ADMIN_ALL_COLORS = Object.keys(ADMIN_COLOR_HEX);
+
+/** Renders clickable color swatches in the product form.
+ *  selectedColors: string (comma-separated) or array. */
+function renderColorSwatches(selectedColors) {
+  const container = document.getElementById("ep-color-swatches");
+  if (!container) return;
+  const selected = new Set(
+    (Array.isArray(selectedColors)
+      ? selectedColors
+      : (selectedColors || "").split(","))
+      .map((c) => c.trim()).filter(Boolean)
+  );
+  container.innerHTML = ADMIN_ALL_COLORS.map((c) => {
+    const hex = ADMIN_COLOR_HEX[c];
+    const active = selected.has(c);
+    return `<button type="button" class="admin-color-swatch" data-color="${c}" title="${c}"
+      onclick="toggleAdminColor(this)"
+      style="width:28px;height:28px;border-radius:50%;background:${hex};border:2px solid ${active ? "#A9793E" : "rgba(23,20,15,.15)"};
+             outline:${active ? "2px solid #A9793E" : "none"};outline-offset:2px;cursor:pointer;
+             box-shadow:${active ? "0 0 0 3px rgba(169,121,62,.15)" : "none"};transition:all .15s;"
+      aria-pressed="${active}"></button>`;
+  }).join("");
+  updateColorHiddenInput();
+}
+
+function toggleAdminColor(btn) {
+  const isActive = btn.getAttribute("aria-pressed") === "true";
+  const hex = ADMIN_COLOR_HEX[btn.dataset.color];
+  if (isActive) {
+    btn.setAttribute("aria-pressed", "false");
+    btn.style.borderColor = "rgba(23,20,15,.15)";
+    btn.style.outline = "none";
+    btn.style.boxShadow = "none";
+  } else {
+    btn.setAttribute("aria-pressed", "true");
+    btn.style.borderColor = "#A9793E";
+    btn.style.outline = "2px solid #A9793E";
+    btn.style.outlineOffset = "2px";
+    btn.style.boxShadow = "0 0 0 3px rgba(169,121,62,.15)";
+  }
+  updateColorHiddenInput();
+}
+
+function updateColorHiddenInput() {
+  const active = Array.from(document.querySelectorAll(".admin-color-swatch[aria-pressed='true']"))
+    .map((b) => b.dataset.color);
+  document.getElementById("ep-color").value = active.join(", ");
+}
+
 /* ------------------------------------------------------------------
    Auth (mot de passe côté client — simple protection de base)
    ------------------------------------------------------------------ */
@@ -285,6 +341,7 @@ function openAddProduct() {
   document.getElementById("ep-description").value = "";
   document.getElementById("ep-featured").checked = false;
   document.getElementById("ep-is-new").checked = false;
+  renderColorSwatches("");
   renderProductImages();
   openModal("modal-product");
 }
@@ -306,6 +363,7 @@ async function openEditProduct(id) {
     document.getElementById("ep-description").value = p.description;
     document.getElementById("ep-featured").checked = !!p.featured;
     document.getElementById("ep-is-new").checked = !!p.is_new;
+    renderColorSwatches(p.color || "");
     renderProductImages();
     openModal("modal-product");
   } catch (e) {
