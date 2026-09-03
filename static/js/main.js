@@ -73,6 +73,11 @@
   function productImageURL(p, w = 600, h = 750, index = 0) {
     if (p.images && p.images.length) {
       const fname = p.images[index] || p.images[0];
+      // If already a full Supabase URL, use it directly
+      if (fname.startsWith("http://") || fname.startsWith("https://")) {
+        return fname;
+      }
+      // Legacy: local filename fallback
       return `/static/uploads/products/${fname}`;
     }
     return null;
