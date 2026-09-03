@@ -260,15 +260,55 @@
   /* ------------------------------------------------------------ */
   /* Catalogue                                                       */
   /* ------------------------------------------------------------ */
+  // Petit helper : le serveur (plan gratuit Render) peut mettre 20-50s à se
+  // réveiller après une période d'inactivité. Le tout premier appel API peut
+  // donc échouer/timeout — on retente automatiquement avant d'abandonner,
+  // plutôt que d'afficher silencieusement un catalogue vide.
+  async function fetchWithRetry(url, { retries = 3, delayMs = 2500, timeoutMs = 15000 } = {}) {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(t);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        clearTimeout(t);
+        console.warn(`fetch ${url} — tentative ${attempt}/${retries} échouée :`, err.message);
+        if (attempt === retries) throw err;
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  }
+
+  function showCatalogError() {
+    const grid = $("#products-grid");
+    if (!grid) return;
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;text-align:center;padding:48px 16px;">
+        <p style="font-size:15px;margin-bottom:12px;">
+          Impossible de charger le catalogue pour le moment. Le serveur est peut-être
+          en train de démarrer — merci de réessayer dans quelques secondes.
+        </p>
+        <button onclick="window.__mbRetryFetchProducts && window.__mbRetryFetchProducts()"
+                style="border:1px solid currentColor;padding:8px 20px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;">
+          Réessayer
+        </button>
+      </div>`;
+  }
+
   async function fetchProducts() {
     try {
-      const res = await fetch(API.products);
-      const data = await res.json();
+      const data = await fetchWithRetry(API.products);
       // Extraire les produits de l'objet API (qui a count, currency, products)
       state.products = Array.isArray(data) ? data : (data.products || []);
     } catch (err) {
-      console.error("Erreur chargement produits", err);
+      console.error("Erreur chargement produits (après plusieurs tentatives)", err);
       state.products = [];
+      showCatalogError();
+      window.__mbRetryFetchProducts = fetchProducts;
+      return;
     }
 
     let filtered = [...state.products];
@@ -758,4 +798,19 @@
     loadCategories();
     fetchProducts();
   });
+
+  /* ------------------------------------------------------------ */
+  /* Exposition globale                                               */
+  /* ------------------------------------------------------------ */
+  // Le HTML injecté via innerHTML (cartes produit, catégories, modale)
+  // utilise des attributs onclick="..." inline. Ces attributs s'exécutent
+  // dans la portée GLOBALE du navigateur, pas dans la fermeture (closure)
+  // de cette IIFE — sans ces lignes, filterByCategory/openProduct/closeModal
+  // sont introuvables ("ReferenceError") dès qu'on clique, et selon le
+  // navigateur/l'ordre de rendu cela peut aussi interrompre le rendu du
+  // catalogue en cours (produits/catégories qui semblent "disparus").
+  window.filterByCategory = filterByCategory;
+  window.openProduct = openProduct;
+  window.closeModal = closeModal;
+  window.openModal = openModal;
 })();

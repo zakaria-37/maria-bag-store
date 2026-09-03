@@ -23,6 +23,7 @@ Puis ouvrir http://127.0.0.1:5000
 import os
 import json
 import random
+import time
 import uuid
 from datetime import datetime
 
@@ -55,11 +56,22 @@ app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20 Mo
 def get_db():
     db = getattr(g, "_database", None)
     if db is None:
-        db = g._database = psycopg2.connect(
-            DATABASE_URL,
-            cursor_factory=psycopg2.extras.RealDictCursor,
-        )
-        db.autocommit = False
+        last_err = None
+        for attempt in range(3):
+            try:
+                db = g._database = psycopg2.connect(
+                    DATABASE_URL,
+                    cursor_factory=psycopg2.extras.RealDictCursor,
+                    connect_timeout=10,
+                )
+                db.autocommit = False
+                return db
+            except psycopg2.OperationalError as e:
+                last_err = e
+                time.sleep(1.5)
+        # 3 tentatives épuisées : on laisse remonter l'erreur (visible dans les
+        # logs Render) plutôt que de planter silencieusement.
+        raise last_err
     return db
 
 
@@ -545,6 +557,15 @@ def not_found(e):
 @app.errorhandler(500)
 def server_error(e):
     return jsonify({"error": "Erreur interne du serveur."}), 500
+
+
+@app.errorhandler(psycopg2.OperationalError)
+def db_unavailable(e):
+    # La base met parfois quelques secondes à répondre après une période
+    # d'inactivité (plan gratuit Render + Supabase). On renvoie un 503 clair
+    # au lieu d'un 500 générique, pour que le front puisse réessayer.
+    app.logger.error("Connexion base de données indisponible : %s", e)
+    return jsonify({"error": "Base de données temporairement indisponible, réessayez."}), 503
 
 
 # --------------------------------------------------------------------------
