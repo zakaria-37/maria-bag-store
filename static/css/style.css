@@ -496,6 +496,22 @@ body { font-feature-settings: "kern" 1; }
 }
 
 /* ---------------------------------------------------------------- */
+/* Affichage produit — image jamais rognée (object-fit: contain)     */
+/* ---------------------------------------------------------------- */
+/* Vue catalogue : carte produit avec fond neutre, image entière visible. */
+.product-media { background: linear-gradient(160deg, #F6F3EC 0%, #EDE7DA 100%); }
+
+/* Modale produit : conteneur flexible, plafonné en hauteur. Sur mobile,
+   on réduit le plafond pour laisser de la place au reste de la fiche. */
+#modal-main-img { max-height: 80vh; width: 100%; }
+@media (max-width: 640px) {
+  #modal-main-img,
+  #modal-main-img .prod-img {
+    max-height: 52vh !important;
+  }
+}
+
+/* ---------------------------------------------------------------- */
 /* Filter pills                                                       */
 /* ---------------------------------------------------------------- */
 .pill {

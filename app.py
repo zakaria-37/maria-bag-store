@@ -101,6 +101,7 @@ CREATE TABLE IF NOT EXISTS products (
     color         TEXT,
     image_seed    TEXT NOT NULL,
     images        TEXT NOT NULL DEFAULT '[]',
+    color_images  TEXT NOT NULL DEFAULT '{}',
     stock         INTEGER NOT NULL DEFAULT 0,
     featured      INTEGER NOT NULL DEFAULT 0,
     is_new        INTEGER NOT NULL DEFAULT 0,
@@ -257,6 +258,18 @@ def init_db():
                     cur.execute(
                         "ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'"
                     )
+                # Migration douce : ajoute la colonne color_images si absente.
+                # Stocke un objet JSON { "Nom de couleur": "url_de_la_photo" }
+                # qui associe chaque variante de couleur à une photo précise
+                # parmi celles déjà uploadées dans `images`.
+                cur.execute("""
+                    SELECT column_name FROM information_schema.columns
+                    WHERE table_name='products' AND column_name='color_images'
+                """)
+                if not cur.fetchone():
+                    cur.execute(
+                        "ALTER TABLE products ADD COLUMN color_images TEXT NOT NULL DEFAULT '{}'"
+                    )
                 seed_if_empty(cur)
     finally:
         conn.close()
@@ -272,6 +285,10 @@ def row_to_product(row):
         d["images"] = json.loads(d.get("images") or "[]")
     except (TypeError, ValueError):
         d["images"] = []
+    try:
+        d["color_images"] = json.loads(d.get("color_images") or "{}")
+    except (TypeError, ValueError):
+        d["color_images"] = {}
     return d
 
 
@@ -769,7 +786,9 @@ def admin_delete_product_image(product_id):
 
     db = get_db()
     with db.cursor() as cur:
-        cur.execute("SELECT images FROM products WHERE id = %s", (product_id,))
+        cur.execute(
+            "SELECT images, color_images FROM products WHERE id = %s", (product_id,)
+        )
         row = cur.fetchone()
     if not row:
         return jsonify({"error": "Produit introuvable."}), 404
@@ -783,10 +802,19 @@ def admin_delete_product_image(product_id):
         return jsonify({"error": "Photo introuvable pour ce produit."}), 404
 
     current.remove(filename)
+
+    # Nettoyage : si cette photo était associée à une ou plusieurs couleurs,
+    # on retire ces associations pour ne pas laisser de référence orpheline.
+    try:
+        color_images = json.loads(row["color_images"] or "{}")
+    except (TypeError, ValueError):
+        color_images = {}
+    color_images = {c: url for c, url in color_images.items() if url != filename}
+
     with db.cursor() as cur:
         cur.execute(
-            "UPDATE products SET images = %s WHERE id = %s",
-            (json.dumps(current), product_id),
+            "UPDATE products SET images = %s, color_images = %s WHERE id = %s",
+            (json.dumps(current), json.dumps(color_images), product_id),
         )
     db.commit()
 
@@ -798,7 +826,86 @@ def admin_delete_product_image(product_id):
     except Exception:
         pass  # Si déjà supprimé ou introuvable, on continue
 
-    return jsonify({"message": "Photo supprimée.", "images": current})
+    return jsonify({
+        "message": "Photo supprimée.",
+        "images": current,
+        "color_images": color_images,
+    })
+
+
+# ----- Association couleur ↔ photo (Admin) -----
+# Permet d'associer, pour un produit donné, une couleur précise (ex: "Noir")
+# à l'une de ses photos déjà uploadées. Stocké en base dans la colonne
+# `color_images` sous la forme d'un objet JSON { "Noir": "<url photo>" }.
+
+@app.route("/api/admin/products/<int:product_id>/color-images", methods=["PUT"])
+def admin_set_color_image(product_id):
+    data  = request.get_json(silent=True) or {}
+    color = str(data.get("color", "")).strip()
+    image = str(data.get("image", "")).strip()
+    if not color or not image:
+        return jsonify({"error": "Couleur et photo requises."}), 400
+
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute(
+            "SELECT images, color_images FROM products WHERE id = %s", (product_id,)
+        )
+        row = cur.fetchone()
+    if not row:
+        return jsonify({"error": "Produit introuvable."}), 404
+
+    try:
+        images = json.loads(row["images"] or "[]")
+    except (TypeError, ValueError):
+        images = []
+    if image not in images:
+        return jsonify({
+            "error": "Cette photo ne fait pas partie des photos déjà uploadées pour ce produit."
+        }), 400
+
+    try:
+        color_images = json.loads(row["color_images"] or "{}")
+    except (TypeError, ValueError):
+        color_images = {}
+    color_images[color] = image
+
+    with db.cursor() as cur:
+        cur.execute(
+            "UPDATE products SET color_images = %s WHERE id = %s",
+            (json.dumps(color_images), product_id),
+        )
+    db.commit()
+    return jsonify({"message": "Photo associée à la couleur.", "color_images": color_images})
+
+
+@app.route("/api/admin/products/<int:product_id>/color-images", methods=["DELETE"])
+def admin_unset_color_image(product_id):
+    data  = request.get_json(silent=True) or {}
+    color = str(data.get("color", "")).strip()
+    if not color:
+        return jsonify({"error": "Couleur requise."}), 400
+
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute("SELECT color_images FROM products WHERE id = %s", (product_id,))
+        row = cur.fetchone()
+    if not row:
+        return jsonify({"error": "Produit introuvable."}), 404
+
+    try:
+        color_images = json.loads(row["color_images"] or "{}")
+    except (TypeError, ValueError):
+        color_images = {}
+    color_images.pop(color, None)
+
+    with db.cursor() as cur:
+        cur.execute(
+            "UPDATE products SET color_images = %s WHERE id = %s",
+            (json.dumps(color_images), product_id),
+        )
+    db.commit()
+    return jsonify({"message": "Association retirée.", "color_images": color_images})
 
 
 # ----- Orders (Admin) -----

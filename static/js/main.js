@@ -41,6 +41,11 @@
 
   const BG_TONES = ["#EDE7DA", "#E7DFCE", "#E3D9C8", "#EFE9DD", "#E0D6C2"];
 
+  // Fond neutre/subtil utilisé derrière les photos en object-fit:contain
+  // (vue produit + modale), pour que sacs à dos verticaux et cabas larges
+  // s'affichent tous les deux en entier, sans jamais être rognés.
+  const NEUTRAL_MEDIA_BG = "linear-gradient(160deg, #F6F3EC 0%, #EDE7DA 100%)";
+
   let state = {
     products: [],
     categories: [],
@@ -93,14 +98,55 @@
   // Build an <img> tag showing the product's uploaded photo. If no photo
   // has been uploaded yet, shows the category icon placeholder directly
   // (no external image service is used, so there is nothing to "fail").
-  function productImgTag(p, w = 600, h = 750, extraClass = "") {
-    const { tone, swatch } = fallbackSVG(p);
-    const url = productImageURL(p, w, h);
+  //
+  // fit:
+  //   "cover"        — comportement historique : remplit un cadre à ratio
+  //                     fixe (cartes catégories) quitte à rogner l'image.
+  //   "contain-flex" — image jamais rognée (object-fit:contain), conteneur
+  //                     flexible plafonné à max-height:80vh. Utilisé pour
+  //                     la photo principale de la modale produit, afin que
+  //                     les cabas larges et les sacs à dos verticaux
+  //                     s'affichent tous les deux en entier.
+  //
+  // overrideUrl permet d'afficher directement une photo précise (ex: la
+  // photo associée à la couleur sélectionnée) plutôt que la première photo
+  // du produit.
+  function productImgTag(p, w = 600, h = 750, extraClass = "", fit = "cover", overrideUrl = null) {
+    const { swatch } = fallbackSVG(p);
+    const tone = NEUTRAL_MEDIA_BG;
+    const url = overrideUrl || productImageURL(p, w, h);
+    const fallbackIcon = `<svg style="width:48px;height:48px;color:${swatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[p.category]}"/></svg>`;
+
+    if (fit === "contain-flex") {
+      const fallback = `
+        <div class="prod-img-fallback" style="${url ? "display:none;" : "display:flex;"}width:100%;min-height:220px;align-items:center;justify-content:center;background:${tone};">
+          ${fallbackIcon}
+        </div>`;
+      if (!url) {
+        return `
+        <div class="prod-img-wrap prod-img-wrap--flex" style="width:100%;background:${tone};border-radius:inherit;display:flex;align-items:center;justify-content:center;">
+          ${fallback}
+        </div>`;
+      }
+      return `
+        <div class="prod-img-wrap prod-img-wrap--flex" style="width:100%;background:${tone};border-radius:inherit;display:flex;align-items:center;justify-content:center;">
+          <img
+            src="${url}"
+            alt="${p.name}"
+            class="prod-img ${extraClass}"
+            loading="lazy"
+            style="display:block;width:auto;height:auto;max-width:100%;max-height:80vh;object-fit:contain;opacity:0;transition:opacity 0.4s;"
+            onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';"
+            onload="this.style.display='';this.style.opacity='1';if(this.nextElementSibling)this.nextElementSibling.style.display='none';"
+          >
+          ${fallback}
+        </div>`;
+    }
+
+    // Mode par défaut ("cover") : comportement historique, inchangé.
     const fallback = `
         <div class="prod-img-fallback" style="${url ? "display:none;" : "display:flex;"}position:absolute;inset:0;align-items:center;justify-content:center;background:${tone};">
-          <svg style="width:48px;height:48px;color:${swatch};" viewBox="0 0 100 100">
-            <use href="#${CATEGORY_ICON[p.category]}"/>
-          </svg>
+          ${fallbackIcon}
         </div>`;
     if (!url) {
       return `
@@ -493,7 +539,6 @@
     if (emptyState) emptyState.classList.add("hidden");
 
     grid.innerHTML = products.map((p, idx) => {
-      const tone = toneFor(p.image_seed);
       const swatch = COLOR_HEX[p.color] || "#8B6A45";
       const hasDiscount = p.compare_price && p.compare_price > p.price;
       const url = productImageURL(p, 400, 500);
@@ -501,9 +546,9 @@
 
       return `
         <button type="button" class="product-card group" style="--card-delay:${cardDelay}s;" data-product-id="${p.id}">
-          <div class="relative w-full pt-[125%] overflow-hidden bg-cover bg-center product-media" style="background-color:${tone};">
+          <div class="relative w-full pt-[125%] overflow-hidden product-media" style="background:${NEUTRAL_MEDIA_BG};">
             ${url ? `
-              <img src="${url}" alt="${p.name}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+              <img src="${url}" alt="${p.name}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
             ` : ""}
             <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;${url ? "display:none;" : ""}">
               <svg style="width:48px;height:48px;color:${swatch};" viewBox="0 0 100 100">
@@ -617,15 +662,24 @@
   }
 
   function renderProductModal(p) {
-    const tone = toneFor(p.image_seed);
     const swatch = COLOR_HEX[p.color] || "#8B6A45";
     const hasDiscount = p.compare_price && p.compare_price > p.price;
+    const colorImages = p.color_images || {};
 
     // Parse colors — support comma-separated list OR single string
     const colorList = p.color
       ? p.color.split(",").map((c) => c.trim()).filter(Boolean)
       : [];
     let selectedColor = colorList[0] || "";
+
+    // Si la couleur sélectionnée par défaut a une photo associée, on
+    // l'affiche directement comme photo principale au chargement.
+    const initialColorUrl = (selectedColor && colorImages[selectedColor]) || null;
+    let activeImgIdx = 0;
+    if (initialColorUrl && p.images && p.images.length) {
+      const foundIdx = p.images.findIndex((u) => u === initialColorUrl);
+      if (foundIdx >= 0) activeImgIdx = foundIdx;
+    }
 
     // Star rating visual
     const fullStars = Math.floor(p.rating);
@@ -656,15 +710,15 @@
     const colSpan = colorList.length > 0 ? "grid-cols-1" : "grid-cols-2";
     const content = `
       <div style="display:flex;gap:24px;flex-direction:column;padding:28px;box-sizing:border-box;overflow-y:auto;max-height:92vh;">
-        <div id="modal-main-img" style="position:relative;width:100%;padding-top:125%;background:${tone};border-radius:6px;overflow:hidden;">
-          ${productImgTag(p, 800, 1000)}
+        <div id="modal-main-img" style="position:relative;width:100%;max-height:80vh;background:${NEUTRAL_MEDIA_BG};border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;">
+          ${productImgTag(p, 800, 1000, "", "contain-flex", initialColorUrl)}
         </div>
         ${p.images && p.images.length ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             ${p.images.map((_, idx) => {
               const url = productImageURL(p, 200, 200, idx);
               return `<button class="modal-thumb" data-idx="${idx}"
-                  style="width:60px;height:60px;border:2px solid ${idx === 0 ? "#A9793E" : "transparent"};border-radius:4px;overflow:hidden;cursor:pointer;background:${tone};flex-shrink:0;transition:border-color .15s;">
+                  style="width:60px;height:60px;border:2px solid ${idx === activeImgIdx ? "#A9793E" : "transparent"};border-radius:4px;overflow:hidden;cursor:pointer;background:${NEUTRAL_MEDIA_BG};flex-shrink:0;transition:border-color .15s;">
                   ${url ? `<img src="${url}" alt="Thumbnail" style="width:100%;height:100%;object-fit:cover;">` : ""}
                 </button>`;
             }).join("")}
@@ -740,7 +794,7 @@
     $("#product-modal-content").innerHTML = content;
 
     // — Thumbnail gallery logic —
-    let activeImgIdx = 0;
+    // (activeImgIdx est déjà initialisé plus haut selon la couleur par défaut)
     function switchModalImage(idx) {
       activeImgIdx = idx;
       const newUrl = productImageURL(p, 800, 1000, idx);
@@ -760,6 +814,10 @@
     });
 
     // — Color swatch logic —
+    // Au clic sur une pastille, on met à jour la couleur sélectionnée ET,
+    // si une photo a été associée à cette couleur (côté admin), on bascule
+    // immédiatement la photo principale (et la miniature correspondante)
+    // sur cette photo.
     $$(".modal-color-swatch").forEach((sw) => {
       sw.addEventListener("click", () => {
         selectedColor = sw.dataset.color;
@@ -770,6 +828,23 @@
           s.style.borderColor = isActive ? "#A9793E" : "transparent";
           s.style.outlineColor = isActive ? "#A9793E" : "transparent";
         });
+
+        const colorUrl = colorImages[selectedColor];
+        if (colorUrl) {
+          const matchIdx = (p.images || []).findIndex((u) => u === colorUrl);
+          if (matchIdx >= 0) {
+            switchModalImage(matchIdx);
+          } else {
+            // Photo associée mais absente de la galerie (cas limite) :
+            // on l'affiche quand même directement.
+            const mainImg = $("#modal-main-img .prod-img");
+            if (mainImg) {
+              mainImg.style.opacity = "0";
+              mainImg.src = colorUrl;
+              mainImg.onload = () => { mainImg.style.opacity = "1"; };
+            }
+          }
+        }
       });
     });
 

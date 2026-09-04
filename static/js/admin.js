@@ -59,6 +59,9 @@ function updateColorHiddenInput() {
   const active = Array.from(document.querySelectorAll(".admin-color-swatch[aria-pressed='true']"))
     .map((b) => b.dataset.color);
   document.getElementById("ep-color").value = active.join(", ");
+  // La liste de couleurs sélectionnées a changé : on rafraîchit la section
+  // d'association couleur → photo en conséquence.
+  renderColorImageAssociations();
 }
 
 /* ------------------------------------------------------------------
@@ -381,10 +384,12 @@ function renderProductsTable(products) {
 // ------- Product Modal -------
 let editingProductId = null;
 let editingProductImages = [];
+let editingProductColorImages = {}; // { "Noir": "https://...jpg", ... }
 
 function openAddProduct() {
   editingProductId = null;
   editingProductImages = [];
+  editingProductColorImages = {};
   document.getElementById("modal-product-title").textContent = "Ajouter un produit";
   document.getElementById("ep-name").value = "";
   document.getElementById("ep-category").value = "backpacks";
@@ -399,6 +404,7 @@ function openAddProduct() {
   document.getElementById("ep-is-new").checked = false;
   renderColorSwatches("");
   renderProductImages();
+  renderColorImageAssociations();
   openModal("modal-product");
 }
 
@@ -407,6 +413,7 @@ async function openEditProduct(id) {
     const p = await api(`/api/products/${id}`);
     editingProductId = id;
     editingProductImages = p.images || [];
+    editingProductColorImages = p.color_images || {};
     document.getElementById("modal-product-title").textContent = "Modifier le produit";
     document.getElementById("ep-name").value = p.name;
     document.getElementById("ep-category").value = p.category;
@@ -421,6 +428,7 @@ async function openEditProduct(id) {
     document.getElementById("ep-is-new").checked = !!p.is_new;
     renderColorSwatches(p.color || "");
     renderProductImages();
+    renderColorImageAssociations();
     openModal("modal-product");
   } catch (e) {
     toast("Erreur : " + e.message);
@@ -502,6 +510,89 @@ function renderProductImages() {
     </div>`).join("");
 }
 
+/* ------------------------------------------------------------------
+   ASSOCIATION COULEUR → PHOTO
+   Permet de lier, pour ce produit, chaque couleur sélectionnée à l'une
+   de ses photos déjà uploadées (editingProductImages). Stocké côté
+   serveur dans product.color_images = { "Noir": "<url>", ... }.
+   ------------------------------------------------------------------ */
+function renderColorImageAssociations() {
+  const list = document.getElementById("ep-color-images-list");
+  const hint = document.getElementById("ep-color-images-hint");
+  if (!list) return;
+
+  const colorsRaw = document.getElementById("ep-color") ? document.getElementById("ep-color").value : "";
+  const colors = colorsRaw.split(",").map((c) => c.trim()).filter(Boolean);
+
+  if (!editingProductId || !colors.length || !editingProductImages.length) {
+    list.innerHTML = "";
+    if (hint) hint.style.display = "block";
+    return;
+  }
+  if (hint) hint.style.display = "none";
+
+  list.innerHTML = colors.map((color) => {
+    const assignedUrl = editingProductColorImages[color] || null;
+
+    const currentThumb = assignedUrl
+      ? `<img src="${assignedUrl}" alt="${color}" style="width:100%;height:100%;object-fit:cover;">`
+      : `<span style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:9px;color:rgba(23,20,15,.35);text-align:center;">Aucune</span>`;
+
+    const options = editingProductImages.map((url) => {
+      const isActive = url === assignedUrl;
+      return `<button type="button" title="Associer cette photo à « ${color} »"
+        onclick="assignColorImage('${color.replace(/'/g, "\\'")}', '${url.replace(/'/g, "\\'")}')"
+        style="width:32px;height:32px;border-radius:3px;overflow:hidden;padding:0;cursor:pointer;flex-shrink:0;
+               border:2px solid ${isActive ? "#A9793E" : "transparent"};background:#EDE7DA;">
+        <img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover;">
+      </button>`;
+    }).join("");
+
+    const clearBtn = assignedUrl
+      ? `<button type="button" title="Retirer l'association" onclick="unassignColorImage('${color.replace(/'/g, "\\'")}')"
+          style="width:32px;height:32px;border-radius:3px;border:1px dashed rgba(23,20,15,.25);background:none;color:rgba(23,20,15,.45);cursor:pointer;font-size:14px;line-height:1;flex-shrink:0;">×</button>`
+      : "";
+
+    return `
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:60px;flex-shrink:0;font-size:12px;font-weight:500;color:#17140F;">${color}</div>
+        <div style="width:40px;height:40px;border-radius:4px;overflow:hidden;background:#EDE7DA;border:1px solid rgba(23,20,15,.1);flex-shrink:0;">
+          ${currentThumb}
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          ${options}
+          ${clearBtn}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function assignColorImage(color, imageUrl) {
+  if (!editingProductId) return;
+  try {
+    const data = await api(`/api/admin/products/${editingProductId}/color-images`, "PUT", {
+      color, image: imageUrl,
+    });
+    editingProductColorImages = data.color_images || editingProductColorImages;
+    renderColorImageAssociations();
+    toast(`Photo associée à « ${color} ».`);
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function unassignColorImage(color) {
+  if (!editingProductId) return;
+  try {
+    const data = await api(`/api/admin/products/${editingProductId}/color-images`, "DELETE", { color });
+    editingProductColorImages = data.color_images || {};
+    renderColorImageAssociations();
+    toast("Association retirée.");
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
 async function uploadProductImages(fileList) {
   if (!editingProductId) {
     toast("Enregistrez d'abord le produit avant d'ajouter des photos.");
@@ -522,6 +613,7 @@ async function uploadProductImages(fileList) {
     if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
     editingProductImages = data.images || editingProductImages;
     renderProductImages();
+    renderColorImageAssociations();
     toast(data.message || "Photo(s) ajoutée(s).");
     loadProducts();
   } catch (e) {
@@ -538,7 +630,9 @@ async function deleteProductImage(filename) {
   try {
     const data = await api(`/api/admin/products/${editingProductId}/images`, "DELETE", { filename });
     editingProductImages = data.images || editingProductImages.filter((f) => f !== filename);
+    editingProductColorImages = data.color_images || editingProductColorImages;
     renderProductImages();
+    renderColorImageAssociations();
     toast("Photo supprimée.");
     loadProducts();
   } catch (e) {
