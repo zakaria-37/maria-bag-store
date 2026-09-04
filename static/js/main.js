@@ -547,6 +547,9 @@
       </div>
     `;
 
+    // — Injecter le HTML en PREMIER pour que les éléments existent dans le DOM —
+    $("#product-modal").innerHTML = `<div class="modal-box p-8" style="display:flex;gap:32px;max-width:1100px;">${content}</div>`;
+
     // — Thumbnail gallery logic —
     let activeImgIdx = 0;
     function switchModalImage(idx) {
@@ -596,8 +599,6 @@
     $$(".related-item").forEach((btn) => {
       btn.addEventListener("click", () => openProduct(Number(btn.dataset.id)));
     });
-
-    $("#product-modal").innerHTML = `<div class="modal-box p-8" style="display:flex;gap:32px;max-width:1100px;">${content}</div>`;
   }
 
   function initModals() {
