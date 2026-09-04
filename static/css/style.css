@@ -110,6 +110,70 @@ body { font-feature-settings: "kern" 1; }
   to   { transform: translateX(-50%); }
 }
 
+/* ============================================================
+   HEADER & HERO — OPTIMISATION MOBILE (< 768px)
+   ------------------------------------------------------------
+   1) Le header passe en 3 zones garanties : menu à gauche, logo
+      PARFAITEMENT centré (position absolute + translate, donc
+      insensible à toute asymétrie entre l'icône menu et le panier),
+      panier à droite — tous alignés verticalement au centre.
+   2) Le Hero n'est plus contraint à une hauteur d'un seul écran :
+      il peut grandir (min-height: auto + overflow: visible) pour
+      ne JAMAIS rogner le titre ni le sceau/logo rond en bas. Le
+      titre passe en clamp() pour rester lisible sans déborder.
+   ============================================================ */
+@media (max-width: 768px) {
+  /* --- Header --- */
+  #site-header .max-w-7xl {
+    position: relative;
+    align-items: center;
+  }
+  #site-header .brand-mark {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+  }
+  #site-header #menu-toggle,
+  #site-header .flex.items-center.gap-6 {
+    position: relative;
+    z-index: 1; /* passent au-dessus du logo centré en absolu */
+  }
+
+  /* --- Hero : plus de hauteur figée, donc plus rien ne se fait couper --- */
+  #top {
+    min-height: auto !important;
+    overflow: visible !important;
+    padding-top: 104px !important;
+    padding-bottom: 56px !important;
+  }
+  #top .grid {
+    row-gap: 40px !important;
+  }
+
+  /* Titre : taille fluide qui ne déborde jamais du viewport, quel
+     que soit le nombre de caractères du plus long mot */
+  #top h1 {
+    font-size: clamp(1.9rem, 8.4vw, 2.75rem) !important;
+    line-height: 1.08 !important;
+    word-break: break-word;
+  }
+  #top .eyebrow { font-size: 10px; margin-bottom: 18px !important; }
+  #top p.mt-8 { margin-top: 22px !important; }
+  #top .mt-10 { margin-top: 26px !important; }
+
+  /* Sceau/logo rond : taille contenue + jamais rogné (overflow visible
+     hérité du parent #top) */
+  #top .seal-wrap { margin: 0 auto; }
+  #top .seal-spin { width: 180px !important; height: 180px !important; }
+  #top .seal-center { font-size: 44px !important; }
+
+  /* L'indicateur "Défiler" ne sert à rien une fois la hauteur du Hero
+     devenue variable — on l'enlève pour éviter tout chevauchement */
+  #top > .absolute.bottom-8 { display: none !important; }
+}
+
 /* ---------------------------------------------------------------- */
 /* Buttons                                                            */
 /* ---------------------------------------------------------------- */

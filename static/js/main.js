@@ -438,7 +438,7 @@
       const cardDelay = Math.min(idx % 8, 7) * 0.05;
 
       return `
-        <button class="product-card group" style="--card-delay:${cardDelay}s;" onclick="openProduct(${p.id})">
+        <button type="button" class="product-card group" style="--card-delay:${cardDelay}s;" data-product-id="${p.id}">
           <div class="relative w-full pt-[125%] overflow-hidden bg-cover bg-center product-media" style="background-color:${tone};">
             ${url ? `
               <img src="${url}" alt="${p.name}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
@@ -470,6 +470,32 @@
         </button>
       `;
     }).join("");
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Délégation de clic sur la grille produits                       */
+  /* ------------------------------------------------------------ */
+  // #product-grid est un conteneur STATIQUE (présent dans index.html dès
+  // le chargement de la page) : on lui attache UN SEUL écouteur, une seule
+  // fois, plutôt que de ré-attacher un addEventListener sur chaque carte
+  // à chaque re-rendu (filtre, recherche, tri). Les cartes, elles, sont
+  // recréées à chaque appel de renderProducts() via innerHTML — un
+  // listener posé directement dessus serait perdu au rendu suivant, ce
+  // qui explique pourquoi il fallait parfois cliquer 2 fois (le 1er clic
+  // tombait sur une carte dont le listener avait déjà été jeté par un
+  // re-rendu, le 2e clic tombait sur la carte "fraîche" et fonctionnait).
+  // La délégation sur le parent survit à tous les re-rendus.
+  function initProductGridEvents() {
+    const grid = $("#product-grid");
+    if (!grid) return;
+    grid.addEventListener("click", (e) => {
+      const card = e.target.closest(".product-card");
+      if (!card || !grid.contains(card)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const id = Number(card.dataset.productId);
+      if (Number.isFinite(id)) openProduct(id);
+    });
   }
 
   /* ------------------------------------------------------------ */
@@ -507,14 +533,24 @@
     if (m) m.classList.add("hidden");
   }
 
+  // Empêche les doubles/triples appels si l'utilisateur clique plusieurs
+  // fois rapidement pendant qu'une requête est déjà en cours (ce qui, sur
+  // un serveur lent à répondre, pouvait auparavant donner l'impression
+  // qu'il fallait "cliquer plusieurs fois" pour que la modale s'ouvre).
+  let productRequestId = 0;
   async function openProduct(id) {
+    const reqId = ++productRequestId;
     try {
-      const res = await fetch(API.product(id));
-      const p = await res.json();
+      const p = await fetchWithRetry(API.product(id), { retries: 2, delayMs: 1200, timeoutMs: 12000 });
+      // Si l'utilisateur a cliqué sur une autre carte entre-temps, on
+      // ignore cette réponse devenue obsolète.
+      if (reqId !== productRequestId) return;
       renderProductModal(p);
       openModal("#product-modal");
     } catch (err) {
-      toast("Erreur de chargement du produit");
+      if (reqId !== productRequestId) return;
+      console.error("Erreur chargement produit", err);
+      toast("Erreur de chargement du produit — réessayez");
     }
   }
 
@@ -916,6 +952,7 @@
     initScrollReveal();
     initFilterBar();
     initModals();
+    initProductGridEvents();
     initCart();
     initCheckout();
     initSmoothAnchors();
