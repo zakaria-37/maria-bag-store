@@ -428,6 +428,13 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* Main product image fade transition */
 .modal-prod-img { transition: opacity 0.3s ease !important; }
+#modal-main-img .prod-img { transition: opacity .3s ease, transform .5s cubic-bezier(.19,1,.22,1) !important; }
+#modal-main-img:hover .prod-img { transform: scale(1.04); }
+
+/* Softer, more premium modal shadow */
+#product-modal .modal-panel {
+  box-shadow: 0 24px 64px rgba(23,20,15,0.28), 0 4px 16px rgba(23,20,15,0.12);
+}
 
 /* Color swatch hover */
 .modal-color-swatch:hover { transform: scale(1.15); }

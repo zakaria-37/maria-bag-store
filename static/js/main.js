@@ -104,12 +104,12 @@
         </div>`;
     if (!url) {
       return `
-      <div class="prod-img-wrap" style="background:${tone};position:relative;width:100%;height:100%;">
+      <div class="prod-img-wrap" style="background:${tone};position:absolute;inset:0;">
         ${fallback}
       </div>`;
     }
     return `
-      <div class="prod-img-wrap" style="background:${tone};position:relative;width:100%;height:100%;">
+      <div class="prod-img-wrap" style="background:${tone};position:absolute;inset:0;">
         <img
           src="${url}"
           alt="${p.name}"
@@ -475,9 +475,8 @@
     const colSpan = colorList.length > 0 ? "grid-cols-1" : "grid-cols-2";
     const content = `
       <div style="display:flex;gap:24px;flex-direction:column;padding:28px;box-sizing:border-box;overflow-y:auto;max-height:92vh;">
-        <div style="position:relative;width:100%;padding-top:125%;background:${tone};border-radius:6px;overflow:hidden;">
+        <div id="modal-main-img" style="position:relative;width:100%;padding-top:125%;background:${tone};border-radius:6px;overflow:hidden;">
           ${productImgTag(p, 800, 1000)}
-          <div id="modal-main-img" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"></div>
         </div>
         ${p.images && p.images.length ? `
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -492,12 +491,9 @@
       </div>
 
       <div style="flex:1;padding:28px;box-sizing:border-box;">
-        <div class="flex justify-between items-start mb-4">
-          <div>
-            <h2 class="font-display text-4xl leading-tight mb-2">${p.name}</h2>
-            <p style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:6px;">${CATEGORY_LABEL[p.category]}</p>
-          </div>
-          <button onclick="closeModal('#product-modal')" style="background:none;border:none;font-size:24px;cursor:pointer;color:#17140F;" aria-label="Close">×</button>
+        <div style="padding-right:36px;">
+          <h2 class="font-display text-4xl leading-tight mb-2">${p.name}</h2>
+          <p style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:6px;">${CATEGORY_LABEL[p.category]}</p>
         </div>
 
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
