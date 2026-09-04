@@ -339,6 +339,22 @@ body { font-feature-settings: "kern" 1; }
 /* ---------------------------------------------------------------- */
 /* Modal / Drawer                                                     */
 /* ---------------------------------------------------------------- */
+
+/* Empilement explicite : la modale produit et le panier doivent toujours
+   passer AU-DESSUS du catalogue (header sticky z-40, barre de filtres
+   sticky z-20). On force des valeurs >= 1000 comme demandé, avec un ordre
+   cohérent entre les différentes couches d'overlay. */
+#product-modal,
+#cart-drawer {
+  z-index: 1000 !important;
+}
+#checkout-modal {
+  z-index: 1100 !important;
+}
+#toast {
+  z-index: 1200 !important;
+}
+
 .modal-panel { animation: modalPop .35s cubic-bezier(.19,1,.22,1) both; }
 @keyframes modalPop {
   from { opacity: 0; transform: translate(-50%, -46%); }

@@ -411,11 +411,17 @@
   function openModal(sel) {
     const m = $(sel);
     if (m) m.classList.remove("hidden");
+    document.body.style.overflow = "hidden";
   }
 
   function closeModal(sel) {
     const m = $(sel);
     if (m) m.classList.add("hidden");
+    // Ne réactive le défilement de la page que si AUCUNE fenêtre modale
+    // (produit, panier, commande) n'est encore ouverte.
+    const anyOpen = ["#product-modal", "#cart-drawer", "#checkout-modal"]
+      .some((s) => { const el = $(s); return el && !el.classList.contains("hidden"); });
+    if (!anyOpen) document.body.style.overflow = "";
   }
 
   async function openProduct(id) {
@@ -468,7 +474,7 @@
 
     const colSpan = colorList.length > 0 ? "grid-cols-1" : "grid-cols-2";
     const content = `
-      <div style="display:flex;gap:24px;flex-direction:column;">
+      <div style="display:flex;gap:24px;flex-direction:column;padding:28px;box-sizing:border-box;overflow-y:auto;max-height:92vh;">
         <div style="position:relative;width:100%;padding-top:125%;background:${tone};border-radius:6px;overflow:hidden;">
           ${productImgTag(p, 800, 1000)}
           <div id="modal-main-img" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;"></div>
@@ -485,7 +491,7 @@
           </div>` : ""}
       </div>
 
-      <div style="flex:1;">
+      <div style="flex:1;padding:28px;box-sizing:border-box;">
         <div class="flex justify-between items-start mb-4">
           <div>
             <h2 class="font-display text-4xl leading-tight mb-2">${p.name}</h2>
@@ -548,7 +554,13 @@
     `;
 
     // — Injecter le HTML en PREMIER pour que les éléments existent dans le DOM —
-    $("#product-modal").innerHTML = `<div class="modal-box p-8" style="display:flex;gap:32px;max-width:1100px;">${content}</div>`;
+    // IMPORTANT : on injecte dans #product-modal-content (la zone interne
+    // prévue dans index.html), JAMAIS dans #product-modal lui-même.
+    // #product-modal contient aussi l'overlay assombri (data-close-modal)
+    // et le cadre centré (.modal-panel) : les écraser avec innerHTML
+    // supprimait le fond assombri et le centrage, ce qui provoquait
+    // l'affichage "mélangé" décalé sous le catalogue.
+    $("#product-modal-content").innerHTML = content;
 
     // — Thumbnail gallery logic —
     let activeImgIdx = 0;
@@ -692,7 +704,7 @@
   function initCart() {
     $("#cart-toggle").addEventListener("click", () => {
       renderCartDrawer();
-      $("#cart-drawer").classList.remove("hidden");
+      openModal("#cart-drawer");
     });
     renderCartBadge();
   }
@@ -705,7 +717,7 @@
       if (cart.length === 0) return;
       $("#checkout-form-wrap").classList.remove("hidden");
       $("#checkout-success").classList.add("hidden");
-      $("#checkout-modal").classList.remove("hidden");
+      openModal("#checkout-modal");
     });
 
     $("#checkout-form").addEventListener("submit", async (e) => {
