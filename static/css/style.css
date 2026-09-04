@@ -548,18 +548,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
    PRODUCT MODAL — ENHANCED GALLERY + COLORS
    ============================================================ */
 
-/* On mobile: stack image above info */
-@media (max-width: 639px) {
-  #product-modal-content {
-    grid-template-columns: 1fr !important;
-    overflow-y: auto !important;
-    max-height: 92vh !important;
-  }
-  #product-modal-content > div:first-child {
-    min-height: 260px !important;
-    max-height: 280px !important;
-  }
-}
+/* Le stacking mobile (image au-dessus des infos, colonne unique) est
+   désormais géré par le bloc @media (max-width: 768px) plus bas, qui
+   passe toute la modale en plein écran — voir section "OPTIMISATION
+   MOBILE" après les styles de la modale produit. */
 
 /* Thumbnail strip */
 #modal-thumbs {
@@ -591,6 +583,106 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   max-height: 92vh;
   scrollbar-width: thin;
   scrollbar-color: rgba(23,20,15,.1) transparent;
+}
+
+/* ============================================================
+   PRODUCT MODAL — OPTIMISATION MOBILE (< 768px)
+   ------------------------------------------------------------
+   La modale passe en plein écran (bottom-sheet), colonne unique,
+   avec une seule zone de scroll interne. Le bouton de fermeture
+   reste fixé en haut à droite, et le bouton "Ajouter au panier"
+   reste ancré en bas, toujours atteignable au pouce.
+   ============================================================ */
+@media (max-width: 768px) {
+  #product-modal .modal-panel {
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100vh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Une seule zone scrollable pour tout le contenu (image, titre,
+     prix, couleurs, quantité, bouton) */
+  #product-modal-content {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: 1fr !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-height: none !important;
+  }
+
+  /* Bloc image : hauteur raisonnable, ne consomme pas tout l'écran */
+  #product-modal-content > div:first-child {
+    overflow: visible !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    padding: 44px 16px 12px !important;
+    flex-shrink: 0;
+  }
+  #modal-main-img { padding-top: 90% !important; }
+
+  /* Bloc infos : plus de scroll propre, il fait partie du flux
+     scrollable global du parent */
+  #product-modal-content > div:last-child {
+    flex: 1 1 auto;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 20px 20px !important;
+  }
+
+  /* Bouton de fermeture "X" : toujours visible, au-dessus de tout,
+     y compris pendant le scroll interne (position fixed = ancré
+     à l'écran, pas au panneau qui défile) */
+  #product-modal button[data-close-modal] {
+    position: fixed !important;
+    top: max(12px, env(safe-area-inset-top)) !important;
+    right: 12px !important;
+    z-index: 30 !important;
+    width: 38px !important;
+    height: 38px !important;
+    background: rgba(255,255,255,.95) !important;
+    box-shadow: 0 2px 10px rgba(23,20,15,.18);
+  }
+
+  /* Ligne quantité + "Ajouter au panier" : ancrée en bas de la
+     modale (sticky), toujours accessible au pouce sans avoir à
+     chercher le bouton en bas d'une longue page */
+  #product-modal .modal-cta-row {
+    position: sticky !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    margin: 0 -20px 0 !important;
+    padding: 12px 20px !important;
+    background: var(--paper) !important;
+    box-shadow: 0 -6px 16px rgba(23,20,15,.08);
+    z-index: 5;
+  }
+  #product-modal .modal-cta-row #modal-add-to-cart {
+    height: 48px !important;
+    font-size: 15px !important;
+  }
+  #product-modal .modal-cta-row > div {
+    height: 48px;
+  }
+  #product-modal .modal-cta-row #modal-qty-minus,
+  #product-modal .modal-cta-row #modal-qty-plus {
+    height: 46px !important;
+  }
 }
 
 /* Admin color swatches */

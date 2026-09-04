@@ -599,7 +599,7 @@
           <span>${p.in_stock ? `${p.stock} en stock` : "Sur commande"}</span>
         </div>
 
-        <div style="display:flex;gap:12px;margin-bottom:18px;">
+        <div class="modal-cta-row" style="display:flex;gap:12px;margin-bottom:18px;">
           <div style="display:flex;align-items:center;border:1px solid rgba(23,20,15,.18);border-radius:6px;overflow:hidden;background:rgba(23,20,15,.02);">
             <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">−</button>
             <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#17140F;">1</span>
@@ -693,13 +693,26 @@
   }
 
   function initModals() {
-    $$("#product-modal").forEach((m) => {
-      m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal("#product-modal");
+    // Bouton "X" ET overlay assombri du produit portent tous les deux
+    // l'attribut data-close-modal : on les écoute explicitement au lieu
+    // de compter sur un clic exact sur la racine #product-modal (qui ne
+    // se déclenchait quasiment jamais car les enfants couvrent tout
+    // l'espace cliquable).
+    $$("[data-close-modal]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        closeModal("#product-modal");
       });
     });
-    $$("[data-close-cart]").forEach((el) => el.addEventListener("click", () => closeModal("#cart-drawer")));
-    $$("[data-close-checkout]").forEach((el) => el.addEventListener("click", () => closeModal("#checkout-modal")));
+    $$("[data-close-cart]").forEach((el) => el.addEventListener("click", (e) => {
+      e.preventDefault();
+      closeModal("#cart-drawer");
+    }));
+    $$("[data-close-checkout]").forEach((el) => el.addEventListener("click", (e) => {
+      e.preventDefault();
+      closeModal("#checkout-modal");
+    }));
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeModal("#product-modal");
