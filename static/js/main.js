@@ -515,13 +515,13 @@
         </div>
 
         <div style="display:flex;gap:12px;margin-bottom:18px;">
-          <div style="display:flex;align-items:center;border:1px solid rgba(23,20,15,.18);border-radius:4px;overflow:hidden;">
-            <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;">−</button>
-            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;">1</span>
-            <button id="modal-qty-plus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;">+</button>
+          <div style="display:flex;align-items:center;border:1px solid rgba(23,20,15,.18);border-radius:6px;overflow:hidden;background:rgba(23,20,15,.02);">
+            <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">−</button>
+            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#17140F;">1</span>
+            <button id="modal-qty-plus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">+</button>
           </div>
-          <button class="btn-primary" id="modal-add-to-cart" style="flex:1;justify-content:center;height:40px;font-size:14px;">
-            🛍 Ajouter au panier
+          <button class="btn-primary" id="modal-add-to-cart" style="flex:1;height:40px;padding:0 20px;">
+            <span>Ajouter au panier</span>
           </button>
         </div>
 
