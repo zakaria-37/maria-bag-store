@@ -253,32 +253,57 @@
 <!-- ============================================================ -->
 <section id="about" class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-12 items-center">
   <div class="lg:col-span-5 relative reveal-onscroll">
-    <div class="aspect-[4/5] rounded-sm bg-charcoal relative overflow-hidden flex items-center justify-center">
-      <svg viewBox="0 0 100 100" class="w-40 h-40 text-ivory/80"><use href="#icon-handbag"/></svg>
-      <div class="absolute inset-4 border border-ivory/15"></div>
+    <div class="maison-visual group aspect-[4/5] rounded-sm bg-charcoal relative overflow-hidden flex items-center justify-center">
+      <div class="maison-visual__texture absolute inset-0"></div>
+      <div class="maison-visual__sweep absolute inset-0"></div>
+      <div class="maison-visual__mark relative z-10 flex flex-col items-center px-6 text-center">
+        <svg viewBox="0 0 160 160" class="maison-visual__monogram w-28 h-28 sm:w-36 sm:h-36" aria-hidden="true">
+          <defs>
+            <linearGradient id="maisonGoldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F6F3EC"/>
+              <stop offset="55%" stop-color="#CFC3AC"/>
+              <stop offset="100%" stop-color="#A9793E"/>
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="76" class="maison-visual__ring"/>
+          <circle cx="80" cy="80" r="64" class="maison-visual__ring maison-visual__ring--inner"/>
+          <text x="80" y="103" text-anchor="middle" class="maison-visual__letter">M</text>
+        </svg>
+        <p class="mt-5 text-[10px] tracking-[0.32em] uppercase text-ivory/45">Depuis l'atelier</p>
+      </div>
+      <div class="absolute inset-4 border border-ivory/15 pointer-events-none"></div>
     </div>
-    <div class="absolute -bottom-8 -right-6 sm:-right-10 bg-ivory border border-charcoal/15 px-6 py-5 w-44 sm:w-52">
-      <p class="font-display text-4xl">24</p>
-      <p class="text-[11px] tracking-[0.14em] uppercase text-charcoal/60 mt-1">Années à façonner le cuir &amp; la toile</p>
+    <div class="maison-badge absolute -bottom-8 -right-6 sm:-right-10 bg-ivory px-7 py-6 w-48 sm:w-56">
+      <p class="font-display text-4xl sm:text-5xl leading-none text-charcoal">24</p>
+      <p class="text-[11px] tracking-[0.16em] uppercase text-charcoal/60 mt-2 leading-[1.6]">Années à façonner<br>le cuir &amp; la toile</p>
     </div>
   </div>
 
   <div class="lg:col-span-6 lg:col-start-7 reveal-onscroll">
     <p class="eyebrow mb-4">La Maison</p>
-    <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Chaque sac part<br>avec un nom derrière lui.</h2>
-    <p class="text-[15px] leading-relaxed text-charcoal/70 mb-5">Maria Bag est né d'un atelier de maroquinerie à deux mains et est devenu
+    <h2 class="font-display text-4xl sm:text-5xl leading-[1.08] mb-6">Chaque sac part<br>avec un nom derrière lui.</h2>
+    <p class="text-[15px] leading-[1.75] text-charcoal/70 mb-6">Maria Bag est né d'un atelier de maroquinerie à deux mains et est devenu
       une maison de fabrication complète sans jamais quitter la table de coupe.
       Nous continuons à patronner, couper et finir chaque collection phare
       nous-mêmes, en séries limitées, à partir de cuirs pleine fleur et de
       toiles tissées en filature auprès de partenaires de longue date.</p>
-    <p class="text-[15px] leading-relaxed text-charcoal/70 mb-10">Ce que nous ne produisons pas en prêt-à-porter, nous le fabriquons sur
+    <p class="text-[15px] leading-[1.75] text-charcoal/70 mb-12">Ce que nous ne produisons pas en prêt-à-porter, nous le fabriquons sur
       commande — pour des particuliers, des studios et des entreprises qui ont
       besoin d'une pièce que le catalogue ne propose pas.</p>
 
-    <div class="grid grid-cols-3 gap-6 border-t border-charcoal/15 pt-8">
-      <div><p class="font-display text-3xl">4</p><p class="text-[11px] tracking-[0.1em] uppercase text-charcoal/55 mt-1">Catégories</p></div>
-      <div><p class="font-display text-3xl">100%</p><p class="text-[11px] tracking-[0.1em] uppercase text-charcoal/55 mt-1">Contrôle qualité interne</p></div>
-      <div><p class="font-display text-3xl">∞</p><p class="text-[11px] tracking-[0.1em] uppercase text-charcoal/55 mt-1">Garantie de réparation</p></div>
+    <div class="stats-grid grid grid-cols-3 gap-3 sm:gap-6 border-t border-charcoal/15 pt-8">
+      <div class="stat-item">
+        <p class="font-display text-2xl sm:text-3xl stat-counter" data-counter data-target="4">0</p>
+        <p class="text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-charcoal/55 mt-1 leading-[1.5]">Catégories</p>
+      </div>
+      <div class="stat-item">
+        <p class="font-display text-2xl sm:text-3xl stat-counter" data-counter data-target="100" data-suffix="%">0%</p>
+        <p class="text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-charcoal/55 mt-1 leading-[1.5]">Contrôle qualité interne</p>
+      </div>
+      <div class="stat-item">
+        <p class="font-display text-2xl sm:text-3xl stat-counter" data-counter data-static="∞">∞</p>
+        <p class="text-[10px] sm:text-[11px] tracking-[0.08em] sm:tracking-[0.1em] uppercase text-charcoal/55 mt-1 leading-[1.5]">Garantie de réparation</p>
+      </div>
     </div>
   </div>
 </section>
