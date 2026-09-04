@@ -252,7 +252,7 @@
 <!-- ATELIER / À PROPOS                                            -->
 <!-- ============================================================ -->
 <section id="about" class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-12 items-center">
-  <div class="lg:col-span-5 relative reveal">
+  <div class="lg:col-span-5 relative reveal-onscroll">
     <div class="aspect-[4/5] rounded-sm bg-charcoal relative overflow-hidden flex items-center justify-center">
       <svg viewBox="0 0 100 100" class="w-40 h-40 text-ivory/80"><use href="#icon-handbag"/></svg>
       <div class="absolute inset-4 border border-ivory/15"></div>
@@ -263,7 +263,7 @@
     </div>
   </div>
 
-  <div class="lg:col-span-6 lg:col-start-7 reveal">
+  <div class="lg:col-span-6 lg:col-start-7 reveal-onscroll">
     <p class="eyebrow mb-4">La Maison</p>
     <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Chaque sac part<br>avec un nom derrière lui.</h2>
     <p class="text-[15px] leading-relaxed text-charcoal/70 mb-5">Maria Bag est né d'un atelier de maroquinerie à deux mains et est devenu
@@ -288,7 +288,7 @@
 <!-- ============================================================ -->
 <section id="custom" class="bg-charcoal text-ivory">
   <div class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-14">
-    <div class="lg:col-span-5 reveal">
+    <div class="lg:col-span-5 reveal-onscroll">
       <p class="eyebrow !text-stone mb-4">Sur-mesure</p>
       <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Décrivez-le.<br>Nous le fabriquons.</h2>
       <p class="text-[15px] leading-relaxed text-ivory/70 mb-8">D'une simple série de cadeaux d'entreprise à une malle de voyage unique,
@@ -303,7 +303,7 @@
       </ul>
     </div>
 
-    <div class="lg:col-span-6 lg:col-start-7 reveal">
+    <div class="lg:col-span-6 lg:col-start-7 reveal-onscroll">
       <form id="custom-order-form" class="grid sm:grid-cols-2 gap-5" novalidate>
         <div class="sm:col-span-1">
           <label class="field-label-dark">Nom complet *</label>
@@ -353,7 +353,7 @@
 <!-- NEWSLETTER + CONTACT                                          -->
 <!-- ============================================================ -->
 <section id="contact" class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-14">
-  <div class="lg:col-span-5 reveal">
+  <div class="lg:col-span-5 reveal-onscroll">
     <p class="eyebrow mb-4">Nous contacter</p>
     <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Des questions avant de commander ?</h2>
     <p class="text-[15px] leading-relaxed text-charcoal/70 mb-8">Tailles, revente en gros, réparations ou presse — écrivez-nous
@@ -375,7 +375,7 @@
     </div>
   </div>
 
-  <div class="lg:col-span-6 lg:col-start-7 reveal">
+  <div class="lg:col-span-6 lg:col-start-7 reveal-onscroll">
     <form id="contact-form" class="grid gap-5" novalidate>
       <div>
         <label class="field-label">Nom complet *</label>
@@ -444,7 +444,7 @@
 <!-- MODALE APERÇU PRODUIT                                         -->
 <!-- ============================================================ -->
 <div id="product-modal" class="fixed inset-0 z-50 hidden">
-  <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" data-close-modal></div>
+  <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-md" data-close-modal></div>
   <div class="absolute inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 bg-paper max-w-4xl w-full max-h-[92vh] overflow-hidden modal-panel" style="border-radius:6px;display:flex;flex-direction:column;">
     <button data-close-modal class="absolute top-4 right-4 z-10 w-9 h-9 flex items-center justify-center rounded-full bg-ivory/90 hover:bg-ivory" style="font-size:16px;">✕</button>
     <div id="product-modal-content" style="display:grid;grid-template-columns:1fr 1fr;overflow:hidden;max-height:92vh;"><!-- injecté --></div>
@@ -455,7 +455,7 @@
 <!-- TIROIR PANIER                                                 -->
 <!-- ============================================================ -->
 <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
-  <div class="absolute inset-0 bg-charcoal/50" data-close-cart></div>
+  <div class="absolute inset-0 bg-charcoal/50 backdrop-blur-sm" data-close-cart></div>
   <div class="absolute right-0 top-0 bottom-0 w-full sm:w-[420px] bg-paper flex flex-col drawer-panel">
     <div class="flex items-center justify-between px-6 h-20 border-b border-charcoal/10">
       <p class="font-display text-2xl">Votre panier</p>
@@ -478,7 +478,7 @@
 <!-- MODALE DE COMMANDE                                            -->
 <!-- ============================================================ -->
 <div id="checkout-modal" class="fixed inset-0 z-[60] hidden">
-  <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-sm" data-close-checkout></div>
+  <div class="absolute inset-0 bg-charcoal/60 backdrop-blur-md" data-close-checkout></div>
   <div class="absolute inset-x-4 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 top-1/2 -translate-y-1/2 bg-paper max-w-lg w-full max-h-[88vh] overflow-y-auto modal-panel p-8">
     <button data-close-checkout class="absolute top-5 right-5 w-9 h-9 flex items-center justify-center rounded-full bg-ivory/90 hover:bg-ivory">✕</button>
     <div id="checkout-form-wrap">

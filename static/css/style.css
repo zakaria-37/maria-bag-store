@@ -9,6 +9,8 @@
   --leather: #8B6A45;
   --brass: #A9793E;
   --stone: #CFC3AC;
+  --ease-smooth: cubic-bezier(.19,1,.22,1);
+  --ease-out-back: cubic-bezier(.34,1.56,.64,1);
 }
 
 * { scroll-behavior: smooth; }
@@ -222,9 +224,50 @@ body { font-feature-settings: "kern" 1; }
   border-bottom: 1px solid currentColor;
   padding-bottom: 3px;
   font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
-  transition: opacity .2s ease;
+  transition: opacity .2s ease, transform .2s var(--ease-smooth);
+  position: relative;
 }
 .btn-ghost:hover { opacity: 0.65; }
+.btn-ghost:active { transform: scale(.97); }
+
+/* Press-down feedback on primary buttons (in addition to the shine sweep) */
+.btn-primary:active,
+.btn-primary-inverse:active { transform: translateY(0) scale(.97); }
+
+/* ---------------------------------------------------------------- */
+/* Ripple click feedback — applied via JS to buttons & clickable cards */
+/* ---------------------------------------------------------------- */
+.btn-primary, .btn-primary-inverse, .btn-ghost,
+.pill, .category-card, .product-card, .quick-add-btn {
+  -webkit-tap-highlight-color: transparent;
+}
+.ripple-circle {
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(0);
+  opacity: .55;
+  background: currentColor;
+  pointer-events: none;
+  animation: rippleAnim .55s ease-out forwards;
+  z-index: 5;
+}
+@keyframes rippleAnim {
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+/* ---------------------------------------------------------------- */
+/* Scroll-triggered reveal (IntersectionObserver adds .in-view)      */
+/* ---------------------------------------------------------------- */
+.reveal-onscroll {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity .8s var(--ease-smooth), transform .8s var(--ease-smooth);
+  transition-delay: var(--reveal-delay, 0s);
+}
+.reveal-onscroll.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
 
 /* ---------------------------------------------------------------- */
 /* Filter pills                                                       */
@@ -233,10 +276,13 @@ body { font-feature-settings: "kern" 1; }
   border: 1px solid rgba(23,20,15,0.2);
   padding: 8px 16px;
   border-radius: 999px;
-  transition: all .2s ease;
+  transition: all .3s var(--ease-smooth);
   color: rgba(23,20,15,0.65);
+  position: relative;
+  overflow: hidden;
 }
-.pill:hover { border-color: var(--charcoal); color: var(--charcoal); }
+.pill:hover { border-color: var(--charcoal); color: var(--charcoal); transform: translateY(-1px); }
+.pill:active { transform: translateY(0) scale(.96); }
 .pill-active {
   background: var(--charcoal);
   border-color: var(--charcoal);
@@ -253,37 +299,65 @@ body { font-feature-settings: "kern" 1; }
   background: var(--charcoal);
   color: var(--ivory);
   cursor: pointer;
+  transition: transform .5s var(--ease-smooth), box-shadow .5s var(--ease-smooth);
 }
+.category-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 22px 40px rgba(23,20,15,0.22);
+}
+.category-card:active { transform: translateY(-2px) scale(.98); }
 .category-card .cat-icon {
   transition: transform .5s cubic-bezier(.19,1,.22,1);
 }
 .category-card:hover .cat-icon { transform: scale(1.12) translateY(-4px); }
 .category-card .cat-overlay {
   background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.65) 100%);
+  transition: background .4s ease;
 }
 
 /* ---------------------------------------------------------------- */
 /* Product cards                                                      */
 /* ---------------------------------------------------------------- */
-.product-card { cursor: pointer; }
+.product-card {
+  cursor: pointer;
+  transition: transform .45s var(--ease-smooth);
+  animation: cardFadeIn .6s var(--ease-smooth) both;
+  animation-delay: var(--card-delay, 0s);
+}
+.product-card:hover { transform: translateY(-6px); }
+.product-card:active { transform: translateY(-2px) scale(.98); }
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(22px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 .product-media {
   aspect-ratio: 4/5;
   position: relative;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center;
+  transition: box-shadow .45s var(--ease-smooth);
 }
+.product-card:hover .product-media { box-shadow: 0 18px 36px rgba(23,20,15,0.18); }
 .product-media .prod-icon {
   width: 46%; height: 46%;
   transition: transform .5s cubic-bezier(.19,1,.22,1);
 }
 .product-card:hover .prod-icon { transform: scale(1.08) rotate(-2deg); }
+.product-media img { transition: transform .6s var(--ease-smooth), opacity .4s ease !important; }
+.product-card:hover .product-media img { transform: scale(1.06); }
+
+/* Smooth cross-fade when the catalogue re-filters */
+#product-grid { transition: opacity .25s ease; }
+#product-grid.grid-fade-out { opacity: 0; }
 
 .quick-add-btn {
   opacity: 0;
-  transform: translateY(6px);
-  transition: opacity .25s ease, transform .25s ease;
+  transform: translateY(6px) scale(.95);
+  transition: opacity .3s var(--ease-smooth), transform .3s var(--ease-smooth);
 }
-.product-card:hover .quick-add-btn { opacity: 1; transform: translateY(0); }
+.product-card:hover .quick-add-btn { opacity: 1; transform: translateY(0) scale(1); }
+.quick-add-btn:active { transform: scale(.9) !important; }
 
 .badge {
   font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
@@ -355,30 +429,102 @@ body { font-feature-settings: "kern" 1; }
   z-index: 1200 !important;
 }
 
-.modal-panel { animation: modalPop .35s cubic-bezier(.19,1,.22,1) both; }
+.modal-panel { animation: modalPop .4s var(--ease-smooth) both; }
 @keyframes modalPop {
-  from { opacity: 0; transform: translate(-50%, -46%); }
-  to   { opacity: 1; transform: translate(-50%, -50%); }
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.92); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @media (max-width: 639px) {
   @keyframes modalPop {
-    from { opacity: 0; transform: translateY(-42%); }
-    to   { opacity: 1; transform: translateY(-50%); }
+    from { opacity: 0; transform: translateY(-50%) scale(.94); }
+    to   { opacity: 1; transform: translateY(-50%) scale(1); }
+  }
+}
+/* Closing state — added by JS just before the modal is hidden so it
+   animates out instead of vanishing instantly. */
+.modal-panel.is-closing { animation: modalPopOut .22s cubic-bezier(.4,0,1,1) both; }
+@keyframes modalPopOut {
+  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  to   { opacity: 0; transform: translate(-50%, -50%) scale(.95); }
+}
+@media (max-width: 639px) {
+  .modal-panel.is-closing { animation: modalPopOutMobile .22s cubic-bezier(.4,0,1,1) both; }
+  @keyframes modalPopOutMobile {
+    from { opacity: 1; transform: translateY(-50%) scale(1); }
+    to   { opacity: 0; transform: translateY(-50%) scale(.95); }
   }
 }
 
-.drawer-panel { animation: drawerSlide .35s cubic-bezier(.19,1,.22,1) both; }
+/* Backdrop fade, driven by the same open/close lifecycle */
+#product-modal > .absolute.inset-0,
+#cart-drawer > .absolute.inset-0,
+#checkout-modal > .absolute.inset-0 {
+  opacity: 0;
+  transition: opacity .3s ease;
+}
+#product-modal:not(.hidden) > .absolute.inset-0,
+#cart-drawer:not(.hidden) > .absolute.inset-0,
+#checkout-modal:not(.hidden) > .absolute.inset-0 {
+  opacity: 1;
+}
+
+.drawer-panel { animation: drawerSlide .4s var(--ease-smooth) both; }
 @keyframes drawerSlide {
   from { transform: translateX(100%); }
   to   { transform: translateX(0); }
 }
+.drawer-panel.is-closing { animation: drawerSlideOut .28s cubic-bezier(.4,0,1,1) both; }
+@keyframes drawerSlideOut {
+  from { transform: translateX(0); }
+  to   { transform: translateX(100%); }
+}
 
-/* Toast */
-#toast.show { opacity: 1; transform: translate(-50%, -6px); }
+/* ---------------------------------------------------------------- */
+/* Toast — elegant pill notification with icon                       */
+/* ---------------------------------------------------------------- */
+#toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 22px 12px 16px;
+  box-shadow: 0 18px 40px rgba(23,20,15,.28), 0 4px 12px rgba(23,20,15,.14);
+  transform: translate(-50%, 14px) scale(.94);
+  transition: opacity .4s var(--ease-smooth), transform .4s var(--ease-smooth);
+}
+#toast.show { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+#toast .toast-icon {
+  width: 20px; height: 20px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.14);
+  border-radius: 50%;
+}
+#toast .toast-icon svg { width: 11px; height: 11px; }
+
+/* Cart badge — bump animation when an item is added */
+@keyframes badgeBump {
+  0%   { transform: scale(1); }
+  35%  { transform: scale(1.45); }
+  65%  { transform: scale(.9); }
+  100% { transform: scale(1); }
+}
+#cart-count.bump { animation: badgeBump .5s var(--ease-out-back); }
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .seal-spin, .marquee-track, .scroll-line::after, .reveal { animation: none !important; }
+  .seal-spin, .marquee-track, .scroll-line::after, .reveal,
+  .product-card, .category-card, #cart-count.bump, .ripple-circle {
+    animation: none !important;
+  }
+  .reveal-onscroll {
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .product-card:hover, .category-card:hover,
+  .product-card:hover .product-media img, .product-card:hover .prod-icon,
+  .category-card:hover .cat-icon {
+    transform: none !important;
+  }
 }
 
 /* Focus visibility */

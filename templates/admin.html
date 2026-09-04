@@ -57,9 +57,24 @@
   th { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
        color: rgba(23,20,15,0.45); font-weight: 500; text-align: left;
        padding: 10px 14px; border-bottom: 1px solid rgba(23,20,15,0.08); }
-  td { padding: 12px 14px; font-size: 13.5px; border-bottom: 1px solid rgba(23,20,15,0.06); vertical-align: middle; }
+  td { padding: 12px 14px; font-size: 13.5px; border-bottom: 1px solid rgba(23,20,15,0.06); vertical-align: middle;
+       transition: background .2s ease; }
   tr:last-child td { border-bottom: none; }
-  tr:hover td { background: rgba(23,20,15,0.02); }
+  tr:hover td { background: rgba(169,121,62,0.05); }
+  tbody tr {
+    animation: rowFadeIn .4s cubic-bezier(.19,1,.22,1) both;
+    animation-delay: calc(var(--row-i, 0) * 35ms);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  @keyframes rowFadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  tbody tr.row-removing {
+    opacity: 0 !important;
+    transform: translateX(12px) scale(.98) !important;
+    pointer-events: none;
+  }
 
   /* Badges */
   .badge {
@@ -87,33 +102,78 @@
   .btn-primary { display:inline-flex; align-items:center; gap:7px; padding:9px 20px;
                  background:#A9793E; color:white; border:none; border-radius:4px;
                  font-family:'Jost',sans-serif; font-size:12px; letter-spacing:0.1em;
-                 text-transform:uppercase; cursor:pointer; transition:background 0.15s; }
-  .btn-primary:hover { background:#8B6A45; }
+                 text-transform:uppercase; cursor:pointer; transition:background 0.2s ease, transform .2s cubic-bezier(.19,1,.22,1), box-shadow .2s ease;
+                 position:relative; overflow:hidden; }
+  .btn-primary:hover { background:#8B6A45; transform:translateY(-1px); box-shadow:0 6px 14px rgba(23,20,15,0.18); }
+  .btn-primary:active { transform:translateY(0) scale(.96); }
   .btn-ghost  { display:inline-flex; align-items:center; gap:7px; padding:8px 18px;
                 border:1px solid rgba(23,20,15,0.2); background:transparent;
                 border-radius:4px; font-family:'Jost',sans-serif; font-size:12px;
-                letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:all 0.15s; }
-  .btn-ghost:hover { border-color:rgba(23,20,15,0.5); background:rgba(23,20,15,0.04); }
+                letter-spacing:0.1em; text-transform:uppercase; cursor:pointer; transition:all 0.2s ease;
+                position:relative; overflow:hidden; }
+  .btn-ghost:hover { border-color:rgba(23,20,15,0.5); background:rgba(23,20,15,0.04); transform:translateY(-1px); }
+  .btn-ghost:active { transform:translateY(0) scale(.96); }
   .btn-danger { background:#991B1B; } .btn-danger:hover { background:#7F1D1D; }
   .btn-sm { padding:5px 12px; font-size:11px; }
 
+  /* Ripple click feedback (mirrors the storefront's micro-interactions) */
+  .ripple-circle {
+    position:absolute; border-radius:50%; transform:scale(0); opacity:.5;
+    background:currentColor; pointer-events:none; z-index:5;
+    animation: adminRippleAnim .55s ease-out forwards;
+  }
+  @keyframes adminRippleAnim { to { transform:scale(2.6); opacity:0; } }
+
   /* Stat cards */
-  .stat-card { background:white; border:1px solid rgba(23,20,15,0.08); border-radius:8px; padding:22px 24px; }
+  .stat-card {
+    background:white; border:1px solid rgba(23,20,15,0.08); border-radius:8px; padding:22px 24px;
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    transition: transform .3s cubic-bezier(.19,1,.22,1), box-shadow .3s cubic-bezier(.19,1,.22,1);
+    animation: statCardIn .5s cubic-bezier(.19,1,.22,1) both;
+    animation-delay: calc(var(--stat-i, 0) * 70ms);
+  }
+  .stat-card:hover { transform: translateY(-4px); box-shadow: 0 16px 32px rgba(23,20,15,0.12); }
+  @keyframes statCardIn { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+  .stat-icon {
+    width:38px; height:38px; border-radius:9px; flex-shrink:0;
+    background:rgba(169,121,62,0.12); color:#A9793E;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stat-icon svg { width:18px; height:18px; }
   .stat-value { font-family:'Cormorant Garamond',serif; font-size:36px; line-height:1; color:#17140F; }
   .stat-label { font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(23,20,15,0.45); margin-top:4px; }
   .stat-trend { font-size:12px; margin-top:8px; }
 
-  /* Modal */
-  .modal-overlay { position:fixed; inset:0; background:rgba(23,20,15,0.55); z-index:100; display:none; align-items:center; justify-content:center; padding:20px; }
-  .modal-overlay.open { display:flex; }
-  .modal-box { background:white; border-radius:8px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; position:relative; }
+  /* Modal — fluid blur backdrop + zoom-in pop, used for product forms,
+     order detail and custom-order detail alike. */
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(23,20,15,0);
+    z-index:100; display:flex; align-items:center; justify-content:center; padding:20px;
+    opacity:0; visibility:hidden; pointer-events:none;
+    backdrop-filter: blur(0px);
+    transition: opacity .3s ease, background-color .3s ease, backdrop-filter .3s ease, visibility 0s linear .3s;
+  }
+  .modal-overlay.open {
+    opacity:1; visibility:visible; pointer-events:auto;
+    background:rgba(23,20,15,0.55);
+    backdrop-filter: blur(6px);
+    transition: opacity .3s ease, background-color .3s ease, backdrop-filter .3s ease, visibility 0s linear 0s;
+  }
+  .modal-box {
+    background:white; border-radius:8px; width:100%; max-width:560px; max-height:90vh;
+    overflow-y:auto; position:relative;
+    opacity:0; transform: scale(.93) translateY(14px);
+    transition: opacity .32s cubic-bezier(.19,1,.22,1), transform .32s cubic-bezier(.19,1,.22,1);
+  }
+  .modal-overlay.open .modal-box { opacity:1; transform: scale(1) translateY(0); }
 
   /* Toast */
-  #admin-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+  #admin-toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(10px) scale(.95);
                  background:#17140F; color:#F6F3EC; padding:10px 22px;
                  border-radius:99px; font-size:13px; z-index:200;
-                 opacity:0; pointer-events:none; transition:opacity 0.25s; white-space:nowrap; }
-  #admin-toast.show { opacity:1; }
+                 box-shadow:0 16px 36px rgba(23,20,15,.3);
+                 opacity:0; pointer-events:none; transition:opacity 0.3s cubic-bezier(.19,1,.22,1), transform 0.3s cubic-bezier(.19,1,.22,1); white-space:nowrap; }
+  #admin-toast.show { opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
 
   /* Scrollbar */
   ::-webkit-scrollbar { width:5px; }
@@ -263,21 +323,41 @@
       <!-- ======== DASHBOARD ======== -->
       <div id="panel-dashboard" class="panel active">
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          <div class="stat-card">
-            <div class="stat-value" id="stat-products">—</div>
-            <div class="stat-label">Produits</div>
+          <div class="stat-card" style="--stat-i:0;">
+            <div>
+              <div class="stat-value" id="stat-products">—</div>
+              <div class="stat-label">Produits</div>
+            </div>
+            <div class="stat-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-orders">—</div>
-            <div class="stat-label">Commandes</div>
+          <div class="stat-card" style="--stat-i:1;">
+            <div>
+              <div class="stat-value" id="stat-orders">—</div>
+              <div class="stat-label">Commandes</div>
+            </div>
+            <div class="stat-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-revenue">—</div>
-            <div class="stat-label">Chiffre d'affaires (DA)</div>
+          <div class="stat-card" style="--stat-i:2;">
+            <div>
+              <div class="stat-value" id="stat-revenue">—</div>
+              <div class="stat-label">Chiffre d'affaires (DA)</div>
+            </div>
+            <div class="stat-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
           </div>
-          <div class="stat-card">
-            <div class="stat-value" id="stat-messages">—</div>
-            <div class="stat-label">Messages reçus</div>
+          <div class="stat-card" style="--stat-i:3;">
+            <div>
+              <div class="stat-value" id="stat-messages">—</div>
+              <div class="stat-label">Messages reçus</div>
+            </div>
+            <div class="stat-icon">
+              <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
           </div>
         </div>
         <div class="grid lg:grid-cols-2 gap-6">

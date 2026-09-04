@@ -123,12 +123,67 @@
       </div>`;
   }
 
+  const TOAST_CHECK_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+
   function toast(msg) {
     const el = $("#toast");
-    el.textContent = msg;
+    el.innerHTML = `<span class="toast-icon">${TOAST_CHECK_ICON}</span><span>${msg}</span>`;
     el.classList.add("show");
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Micro-interactions : ripple au clic + apparition au défilement */
+  /* ------------------------------------------------------------ */
+  const RIPPLE_SELECTOR = ".btn-primary, .btn-primary-inverse, .btn-ghost, .pill, .category-card, .product-card, .quick-add-btn";
+
+  function spawnRipple(target, evt) {
+    const rect = target.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height) * 1.4;
+    const x = (evt.clientX ?? rect.left + rect.width / 2) - rect.left - size / 2;
+    const y = (evt.clientY ?? rect.top + rect.height / 2) - rect.top - size / 2;
+    const circle = document.createElement("span");
+    circle.className = "ripple-circle";
+    circle.style.width = circle.style.height = `${size}px`;
+    circle.style.left = `${x}px`;
+    circle.style.top = `${y}px`;
+    const computed = getComputedStyle(target);
+    if (computed.position === "static") target.style.position = "relative";
+    if (computed.overflow === "visible") target.style.overflow = "hidden";
+    target.appendChild(circle);
+    circle.addEventListener("animationend", () => circle.remove());
+  }
+
+  function initRippleEffect() {
+    document.addEventListener("click", (e) => {
+      const target = e.target.closest(RIPPLE_SELECTOR);
+      if (!target || target.disabled) return;
+      spawnRipple(target, e);
+    });
+  }
+
+  // Fait apparaître en fondu + léger slide-up les sections marquées
+  // .reveal-onscroll au moment où elles entrent dans le viewport.
+  function initScrollReveal() {
+    const targets = $$(".reveal-onscroll");
+    if (!targets.length) return;
+    if (!("IntersectionObserver" in window)) {
+      targets.forEach((t) => t.classList.add("in-view"));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in-view");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15, rootMargin: "0px 0px -8% 0px" });
+    targets.forEach((t, i) => {
+      t.style.setProperty("--reveal-delay", `${Math.min(i % 3, 2) * 0.08}s`);
+      io.observe(t);
+    });
   }
 
   /* ------------------------------------------------------------ */
@@ -160,6 +215,13 @@
     saveCart();
     renderCartDrawer();
     toast(`${product.name} ajouté à votre panier`);
+    const badge = $("#cart-count");
+    if (badge) {
+      badge.classList.remove("bump");
+      // force reflow so the animation can retrigger on consecutive adds
+      void badge.offsetWidth;
+      badge.classList.add("bump");
+    }
   }
 
   function updateQty(id, delta) {
@@ -303,6 +365,8 @@
   }
 
   async function fetchProducts() {
+    const grid = $("#product-grid");
+    if (grid) grid.classList.add("grid-fade-out");
     try {
       const data = await fetchWithRetry(API.products);
       // Extraire les produits de l'objet API (qui a count, currency, products)
@@ -348,6 +412,8 @@
         ? `${filtered.length} pièce${filtered.length > 1 ? "s" : ""}`
         : "";
     }
+
+    if (grid) requestAnimationFrame(() => grid.classList.remove("grid-fade-out"));
   }
 
   function renderProducts(products) {
@@ -364,15 +430,16 @@
     grid.classList.remove("hidden");
     if (emptyState) emptyState.classList.add("hidden");
 
-    grid.innerHTML = products.map((p) => {
+    grid.innerHTML = products.map((p, idx) => {
       const tone = toneFor(p.image_seed);
       const swatch = COLOR_HEX[p.color] || "#8B6A45";
       const hasDiscount = p.compare_price && p.compare_price > p.price;
       const url = productImageURL(p, 400, 500);
+      const cardDelay = Math.min(idx % 8, 7) * 0.05;
 
       return `
-        <button class="product-card group" onclick="openProduct(${p.id})">
-          <div class="relative w-full pt-[125%] overflow-hidden bg-cover bg-center" style="background-color:${tone};">
+        <button class="product-card group" style="--card-delay:${cardDelay}s;" onclick="openProduct(${p.id})">
+          <div class="relative w-full pt-[125%] overflow-hidden bg-cover bg-center product-media" style="background-color:${tone};">
             ${url ? `
               <img src="${url}" alt="${p.name}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
             ` : ""}
@@ -414,14 +481,30 @@
     document.body.style.overflow = "hidden";
   }
 
+  // Anime la sortie (fondu + léger retrait) avant de masquer réellement la
+  // fenêtre modale, plutôt que de la faire disparaître instantanément.
   function closeModal(sel) {
     const m = $(sel);
+    if (m && !m.classList.contains("hidden")) {
+      const panel = m.querySelector(".modal-panel, .drawer-panel");
+      const finish = () => {
+        m.classList.add("hidden");
+        if (panel) panel.classList.remove("is-closing");
+        const anyOpen = ["#product-modal", "#cart-drawer", "#checkout-modal"]
+          .some((s) => { const el = $(s); return el && !el.classList.contains("hidden"); });
+        if (!anyOpen) document.body.style.overflow = "";
+      };
+      if (panel) {
+        panel.classList.add("is-closing");
+        panel.addEventListener("animationend", finish, { once: true });
+        // filet de sécurité si l'animation ne se déclenche pas
+        setTimeout(finish, 320);
+      } else {
+        finish();
+      }
+      return;
+    }
     if (m) m.classList.add("hidden");
-    // Ne réactive le défilement de la page que si AUCUNE fenêtre modale
-    // (produit, panier, commande) n'est encore ouverte.
-    const anyOpen = ["#product-modal", "#cart-drawer", "#checkout-modal"]
-      .some((s) => { const el = $(s); return el && !el.classList.contains("hidden"); });
-    if (!anyOpen) document.body.style.overflow = "";
   }
 
   async function openProduct(id) {
@@ -816,6 +899,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     $("#year").textContent = new Date().getFullYear();
     initHeader();
+    initRippleEffect();
+    initScrollReveal();
     initFilterBar();
     initModals();
     initCart();

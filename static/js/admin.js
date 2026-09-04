@@ -152,6 +152,62 @@ function toast(msg) {
 }
 
 /* ------------------------------------------------------------------
+   Ripple click feedback (buttons, nav items, cards)
+   ------------------------------------------------------------------ */
+const ADMIN_RIPPLE_SELECTOR = ".btn-primary, .btn-ghost, .nav-item, .stat-card";
+
+function spawnAdminRipple(target, evt) {
+  const rect = target.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height) * 1.4;
+  const x = (evt.clientX ?? rect.left + rect.width / 2) - rect.left - size / 2;
+  const y = (evt.clientY ?? rect.top + rect.height / 2) - rect.top - size / 2;
+  const circle = document.createElement("span");
+  circle.className = "ripple-circle";
+  circle.style.width = circle.style.height = `${size}px`;
+  circle.style.left = `${x}px`;
+  circle.style.top = `${y}px`;
+  const computed = getComputedStyle(target);
+  if (computed.position === "static") target.style.position = "relative";
+  if (computed.overflow === "visible") target.style.overflow = "hidden";
+  target.appendChild(circle);
+  circle.addEventListener("animationend", () => circle.remove());
+}
+
+document.addEventListener("click", (e) => {
+  const target = e.target.closest(ADMIN_RIPPLE_SELECTOR);
+  if (!target || target.disabled) return;
+  spawnAdminRipple(target, e);
+});
+
+/* Small helper: animate a numeric counter from 0 to its target value. */
+function animateCount(el, value, duration = 700) {
+  if (!el) return;
+  const start = performance.now();
+  const from = 0;
+  const isInt = Number.isInteger(value);
+  function tick(now) {
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - Math.pow(1 - t, 3); // ease-out-cubic
+    const current = from + (value - from) * eased;
+    el.textContent = isInt ? Math.round(current).toLocaleString("fr-FR") : current.toFixed(1);
+    if (t < 1) requestAnimationFrame(tick);
+    else el.textContent = isInt ? Math.round(value).toLocaleString("fr-FR") : value.toFixed(1);
+  }
+  requestAnimationFrame(tick);
+}
+
+/* Marque un <tr> pour un fondu de sortie avant sa disparition réelle du
+   tableau (ex : suppression d'un produit), plutôt qu'un rafraîchissement
+   instantané qui donne une sensation abrupte. */
+function fadeOutRow(rowEl) {
+  return new Promise((resolve) => {
+    if (!rowEl) return resolve();
+    rowEl.classList.add("row-removing");
+    setTimeout(resolve, 260);
+  });
+}
+
+/* ------------------------------------------------------------------
    Modal helpers
    ------------------------------------------------------------------ */
 function openModal(id) { document.getElementById(id).classList.add("open"); }
@@ -215,10 +271,10 @@ async function loadDashboard() {
       api("/api/admin/custom-orders?limit=5"),
     ]);
 
-    document.getElementById("stat-products").textContent = stats.products;
-    document.getElementById("stat-orders").textContent = stats.orders;
-    document.getElementById("stat-revenue").textContent = Math.round(stats.revenue).toLocaleString("fr-FR");
-    document.getElementById("stat-messages").textContent = stats.messages;
+    animateCount(document.getElementById("stat-products"), stats.products);
+    animateCount(document.getElementById("stat-orders"), stats.orders);
+    animateCount(document.getElementById("stat-revenue"), Math.round(stats.revenue));
+    animateCount(document.getElementById("stat-messages"), stats.messages);
 
     // Recent orders
     const roEl = document.getElementById("dash-recent-orders");
@@ -283,10 +339,10 @@ function renderProductsTable(products) {
     tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucun produit.</td></tr>`;
     return;
   }
-  tbody.innerHTML = products.map((p) => {
+  tbody.innerHTML = products.map((p, i) => {
     const thumbUrl = productImageURL(p);
     return `
-    <tr>
+    <tr style="--row-i:${i};" data-product-id="${p.id}">
       <td>
         <div style="display:flex;align-items:center;gap:10px;">
           <div style="width:44px;height:54px;flex-shrink:0;overflow:hidden;border-radius:3px;background:#EDE7DA;display:flex;align-items:center;justify-content:center;">
@@ -492,11 +548,14 @@ async function deleteProductImage(filename) {
 
 async function deleteProduct(id, name) {
   if (!confirm(`Supprimer "${name}" ? Cette action est irréversible.`)) return;
+  const row = document.querySelector(`tr[data-product-id="${id}"]`);
   try {
+    await fadeOutRow(row);
     await api(`/api/admin/products/${id}`, "DELETE");
     toast("Produit supprimé.");
     loadProducts();
   } catch (e) {
+    if (row) row.classList.remove("row-removing");
     toast("Erreur : " + e.message);
   }
 }
@@ -513,8 +572,8 @@ async function loadOrders() {
       tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucune commande.</td></tr>`;
       return;
     }
-    tbody.innerHTML = orders.map((o) => `
-      <tr>
+    tbody.innerHTML = orders.map((o, i) => `
+      <tr style="--row-i:${i};">
         <td><span class="font-mono text-xs">${o.reference}</span></td>
         <td>
           <div class="font-medium text-sm">${o.full_name}</div>
@@ -597,8 +656,8 @@ async function loadCustomOrders() {
       tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucune demande.</td></tr>`;
       return;
     }
-    tbody.innerHTML = orders.map((c) => `
-      <tr>
+    tbody.innerHTML = orders.map((c, i) => `
+      <tr style="--row-i:${i};">
         <td class="font-medium text-sm">${c.full_name}</td>
         <td class="text-sm">${c.email}</td>
         <td class="text-sm">${c.phone || "—"}</td>
@@ -667,8 +726,8 @@ async function loadMessages() {
       tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucun message.</td></tr>`;
       return;
     }
-    tbody.innerHTML = msgs.map((m) => `
-      <tr>
+    tbody.innerHTML = msgs.map((m, i) => `
+      <tr style="--row-i:${i};">
         <td class="font-medium text-sm">${m.full_name}</td>
         <td class="text-sm">${m.email}</td>
         <td class="text-sm">${m.subject || "—"}</td>
@@ -694,7 +753,7 @@ async function loadNewsletter() {
       return;
     }
     tbody.innerHTML = subs.map((s, i) => `
-      <tr>
+      <tr style="--row-i:${i};">
         <td class="text-charcoal/40 text-xs">${i + 1}</td>
         <td class="text-sm">${s.email}</td>
         <td class="text-xs text-charcoal/50">${fmtDate(s.created_at)}</td>
