@@ -186,6 +186,68 @@
     });
   }
 
+  // Anime les chiffres clés de la section "La Maison" (0 -> valeur) au
+  // moment où ils entrent dans le viewport, via IntersectionObserver.
+  function initStatsCounters() {
+    const counters = $$(".stat-counter[data-counter]");
+    if (!counters.length) return;
+
+    const reduceMotion = window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function animateCounter(el) {
+      // Valeurs non numériques (ex: "∞") : simple effet d'apparition.
+      if (el.hasAttribute("data-static")) {
+        el.textContent = el.dataset.static;
+        if (!reduceMotion) el.classList.add("stat-counter--pop");
+        return;
+      }
+
+      const target = parseFloat(el.dataset.target || "0");
+      const suffix = el.dataset.suffix || "";
+      const decimals = (el.dataset.target || "").includes(".")
+        ? el.dataset.target.split(".")[1].length
+        : 0;
+
+      if (reduceMotion || !target) {
+        el.textContent = `${target}${suffix}`;
+        return;
+      }
+
+      const duration = 1200;
+      const start = performance.now();
+
+      function tick(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+        const value = (target * eased).toFixed(decimals);
+        el.textContent = `${value}${suffix}`;
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = `${target}${suffix}`;
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      counters.forEach(animateCounter);
+      return;
+    }
+
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateCounter(entry.target);
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.4, rootMargin: "0px 0px -10% 0px" });
+
+    counters.forEach((el) => io.observe(el));
+  }
+
   /* ------------------------------------------------------------ */
   /* Persistance du panier                                          */
   /* ------------------------------------------------------------ */
@@ -950,6 +1012,7 @@
     initHeader();
     initRippleEffect();
     initScrollReveal();
+    initStatsCounters();
     initFilterBar();
     initModals();
     initProductGridEvents();
