@@ -963,6 +963,32 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .footer-badge svg { color: #CFC3AC; flex-shrink: 0; }
 
+/* Lien "Atelier & retrait" (bandeau supérieur) pointant vers Google Maps :
+   on conserve exactement l'apparence visuelle du badge (icône, couleurs,
+   layout flex) et on ajoute juste un léger effet d'opacité au survol pour
+   signaler qu'il est cliquable. */
+.footer-badge--link {
+  text-decoration: none;
+  color: inherit;
+  transition: opacity .2s ease;
+}
+.footer-badge--link:hover {
+  opacity: .8;
+}
+
+/* Lien de l'adresse dans les coordonnées (sous l'email) : même couleur que
+   le texte environnant, avec un discret soulignement au survol. */
+.footer-map-link {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color .2s ease, text-decoration-color .2s ease;
+}
+.footer-map-link:hover {
+  color: #F6F3EC;
+  text-decoration: underline;
+}
+
 .social-icon {
   width: 36px;
   height: 36px;
