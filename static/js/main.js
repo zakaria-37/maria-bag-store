@@ -187,7 +187,7 @@
   /* ------------------------------------------------------------ */
   /* Micro-interactions : ripple au clic + apparition au défilement */
   /* ------------------------------------------------------------ */
-  const RIPPLE_SELECTOR = ".btn-primary, .btn-primary-inverse, .btn-ghost, .pill, .category-card, .product-card, .quick-add-btn";
+  const RIPPLE_SELECTOR = ".btn-primary, .btn-primary-inverse, .btn-ghost, .pill, .category-card, .product-card, .btn-add-cart";
 
   function spawnRipple(target, evt) {
     const rect = target.getBoundingClientRect();
@@ -534,6 +534,18 @@
     if (grid) requestAnimationFrame(() => grid.classList.remove("grid-fade-out"));
   }
 
+  // Détermine le badge discret affiché en haut à gauche de la photo.
+  // On s'appuie UNIQUEMENT sur les champs déjà fournis par l'API produit
+  // (is_new, featured) — aucune donnée backend n'est inventée ni modifiée.
+  // "SUR MESURE" reste prêt à l'emploi si un champ dédié (ex: p.custom)
+  // est ajouté côté backend plus tard.
+  function productBadge(p) {
+    if (p.is_new) return { label: "Nouveau", cls: "product-badge--new" };
+    if (p.custom || p.category === "custom") return { label: "Sur mesure", cls: "product-badge--custom" };
+    if (p.featured) return { label: "Artisanal", cls: "product-badge--artisanal" };
+    return null;
+  }
+
   function renderProducts(products) {
     const grid = $("#product-grid");
     const emptyState = $("#empty-state");
@@ -553,38 +565,46 @@
       const hasDiscount = p.compare_price && p.compare_price > p.price;
       const url = productImageURL(p, 400, 500);
       const cardDelay = Math.min(idx % 8, 7) * 0.05;
+      const badge = productBadge(p);
+      const inStock = p.in_stock !== false;
 
       return `
-        <button type="button" class="product-card group" style="--card-delay:${cardDelay}s;" data-product-id="${p.id}">
-          <div class="relative w-full pt-[125%] overflow-hidden product-media" style="background:${NEUTRAL_MEDIA_BG};">
-            ${url ? `
-              <img src="${url}" alt="${p.name}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-            ` : ""}
-            <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;${url ? "display:none;" : ""}">
-              <svg style="width:48px;height:48px;color:${swatch};" viewBox="0 0 100 100">
-                <use href="#${CATEGORY_ICON[p.category]}"/>
-              </svg>
-            </span>
-            ${hasDiscount ? `<div style="position:absolute;top:12px;right:12px;background:rgba(181,98,63,.8);color:white;padding:6px 12px;border-radius:3px;font-size:11px;font-weight:600;letter-spacing:.1em;">${Math.round(100 - (p.price / p.compare_price) * 100)}%</div>` : ""}
-            ${p.is_new ? `<div style="position:absolute;top:12px;left:12px;background:rgba(169,121,62,.9);color:white;padding:4px 10px;border-radius:3px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;">Nouveau</div>` : ""}
-          </div>
-          <div style="padding:14px 0;">
-            <p style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:4px;">
-              ${CATEGORY_LABEL[p.category]} · ${p.color}
-            </p>
-            <h3 class="font-display text-lg leading-tight mb-2">${p.name}</h3>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-              <span style="font-size:13px;color:rgba(23,20,15,.4);">${p.rating.toFixed(1)}/5</span>
-              <div style="display:flex;gap:2px;">
-                ${Array(5).fill(0).map((_, i) => `<svg key="${i}" style="width:12px;height:12px;fill:${i < Math.round(p.rating) ? "#C49A5A" : "rgba(23,20,15,.15)"};" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></path></svg>`).join("")}
-              </div>
+        <div class="product-card" style="--card-delay:${cardDelay}s;" data-product-id="${p.id}">
+          <button type="button" class="product-media-btn" data-open-product="${p.id}" aria-label="Voir ${p.name}">
+            <div class="product-media">
+              ${url ? `
+                <img src="${url}" alt="${p.name}" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+              ` : ""}
+              <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;${url ? "display:none;" : ""}">
+                <svg class="prod-icon" style="color:${swatch};" viewBox="0 0 100 100">
+                  <use href="#${CATEGORY_ICON[p.category]}"/>
+                </svg>
+              </span>
+              ${badge ? `<span class="product-badge ${badge.cls}">${badge.label}</span>` : ""}
+              ${hasDiscount ? `<span class="product-discount-badge">−${Math.round(100 - (p.price / p.compare_price) * 100)}%</span>` : ""}
             </div>
-            <div style="display:flex;align-items:baseline;gap:8px;">
-              <span style="font-size:22px;font-weight:600;color:#A9793E;">${fmtPrice(p.price)}</span>
-              ${hasDiscount ? `<span style="font-size:14px;color:rgba(23,20,15,.35);text-decoration:line-through;">${fmtPrice(p.compare_price)}</span>` : ""}
+          </button>
+
+          <button type="button" class="product-info" data-open-product="${p.id}" aria-label="Voir ${p.name}">
+            <p class="product-category">${CATEGORY_LABEL[p.category]} · ${p.color}</p>
+            <h3 class="product-title font-display">${p.name}</h3>
+            <div class="product-price-row">
+              <span class="product-price">${fmtPrice(p.price)}</span>
+              ${hasDiscount ? `<span class="product-price-compare">${fmtPrice(p.compare_price)}</span>` : ""}
             </div>
-          </div>
-        </button>
+          </button>
+
+          <button type="button" class="btn-add-cart" data-quick-add="${p.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>
+            </svg>
+            <span class="btn-add-cart-label">Ajouter au panier</span>
+          </button>
+          <p class="stock-indicator ${inStock ? "" : "stock-indicator--on-order"}">
+            <span class="stock-dot"></span>
+            ${inStock ? "En stock — Expédition 24h" : "Sur commande"}
+          </p>
+        </div>
       `;
     }).join("");
   }
@@ -602,17 +622,69 @@
   // tombait sur une carte dont le listener avait déjà été jeté par un
   // re-rendu, le 2e clic tombait sur la carte "fraîche" et fonctionnait).
   // La délégation sur le parent survit à tous les re-rendus.
+  //
+  // Le bouton "Ajouter au panier" est géré EN PREMIER et ne doit jamais
+  // déclencher l'ouverture de la fiche produit (modale).
   function initProductGridEvents() {
     const grid = $("#product-grid");
     if (!grid) return;
     grid.addEventListener("click", (e) => {
+      const addBtn = e.target.closest("[data-quick-add]");
+      if (addBtn && grid.contains(addBtn)) {
+        e.preventDefault();
+        e.stopPropagation();
+        quickAddToCart(addBtn);
+        return;
+      }
+
+      const openTrigger = e.target.closest("[data-open-product]");
       const card = e.target.closest(".product-card");
       if (!card || !grid.contains(card)) return;
+      if (!openTrigger) return; // clic hors zone image/infos (ex: indicateur de stock) : ignoré
       e.preventDefault();
       e.stopPropagation();
       const id = Number(card.dataset.productId);
       if (Number.isFinite(id)) openProduct(id);
     });
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Ajout rapide au panier depuis la grille catalogue                */
+  /* ------------------------------------------------------------ */
+  // Conserve la compatibilité avec le circuit d'ajout au panier existant
+  // (addToCart(product, qty) + localStorage) plutôt que d'introduire une
+  // signature différente : on retrouve le produit déjà chargé en mémoire
+  // (state.products) à partir de son id, puis on réutilise addToCart tel
+  // quel. La quantité par défaut respecte la règle de vente en gros
+  // (MIN_ORDER_QTY pièces), exactement comme dans la modale produit.
+  function quickAddToCart(btn) {
+    if (btn.dataset.busy === "1") return;
+    const id = Number(btn.dataset.quickAdd);
+    const product = state.products.find((p) => p.id === id);
+    if (!product) return;
+
+    addToCart(product, MIN_ORDER_QTY);
+    playAddedFeedback(btn);
+  }
+
+  // Anime temporairement le bouton en état "succès" (vert #10B981,
+  // texte "AJOUTÉ ✓") pendant 1.5s avant de revenir à son état initial.
+  function playAddedFeedback(btn) {
+    const label = btn.querySelector(".btn-add-cart-label");
+    if (!label) return;
+    const originalText = label.dataset.originalText || label.textContent;
+    label.dataset.originalText = originalText;
+
+    btn.dataset.busy = "1";
+    btn.classList.add("is-added");
+    label.textContent = "Ajouté ✓";
+
+    clearTimeout(btn._resetTimer);
+    btn._resetTimer = setTimeout(() => {
+      btn.classList.remove("is-added");
+      label.textContent = originalText;
+      btn.dataset.busy = "0";
+    }, 1500);
   }
 
   /* ------------------------------------------------------------ */
