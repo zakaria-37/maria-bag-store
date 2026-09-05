@@ -977,7 +977,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .social-icon:hover {
   opacity: 1;
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   background: rgba(246,243,236,.08);
 }
 
