@@ -479,6 +479,9 @@ def api_newsletter():
 # API — Panier / Commande
 # --------------------------------------------------------------------------
 
+MIN_ORDER_QTY = 7  # Vente en gros : minimum 7 pièces au total par commande
+
+
 @app.route("/api/orders", methods=["POST"])
 def api_create_order():
     data    = request.get_json(silent=True) or {}
@@ -490,6 +493,22 @@ def api_create_order():
     items = data.get("items") or []
     if not isinstance(items, list) or len(items) == 0:
         return jsonify({"error": "Votre panier est vide."}), 400
+
+    # Vérification côté serveur : quantité totale minimale (vente en gros)
+    total_qty_requested = 0
+    for item in items:
+        try:
+            total_qty_requested += max(1, int(item.get("qty", 1)))
+        except (TypeError, ValueError):
+            total_qty_requested += 1
+    if total_qty_requested < MIN_ORDER_QTY:
+        return jsonify({
+            "error": (
+                f"La vente s'effectue uniquement en gros. "
+                f"Minimum {MIN_ORDER_QTY} pièces requises pour passer commande "
+                f"(actuellement {total_qty_requested})."
+            )
+        }), 400
 
     db = get_db()
     subtotal = 0
@@ -511,6 +530,19 @@ def api_create_order():
 
         if not verified_items:
             return jsonify({"error": "Aucun article valide trouvé dans le panier."}), 400
+
+        # Deuxième contrôle sur les articles réellement vérifiés en base
+        # (protège contre des ids invalides gonflant artificiellement le
+        # total envoyé par le client).
+        verified_total_qty = sum(vi["qty"] for vi in verified_items)
+        if verified_total_qty < MIN_ORDER_QTY:
+            return jsonify({
+                "error": (
+                    f"La vente s'effectue uniquement en gros. "
+                    f"Minimum {MIN_ORDER_QTY} pièces requises pour passer commande "
+                    f"(actuellement {verified_total_qty})."
+                )
+            }), 400
 
         reference = (
             f"MB-{datetime.utcnow().strftime('%Y%m%d%H%M%S')}-{random.randint(100, 999)}"

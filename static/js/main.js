@@ -41,6 +41,11 @@
 
   const BG_TONES = ["#EDE7DA", "#E7DFCE", "#E3D9C8", "#EFE9DD", "#E0D6C2"];
 
+  // Vente en gros : quantité minimale totale (tous articles confondus)
+  // requise pour valider un panier / passer une commande.
+  const MIN_ORDER_QTY = 7;
+  const MIN_ORDER_MSG = `La vente s'effectue uniquement en gros. Minimum ${MIN_ORDER_QTY} pièces requises pour passer commande.`;
+
   // Fond neutre/subtil utilisé derrière les photos en object-fit:contain
   // (vue produit + modale), pour que sacs à dos verticaux et cabas larges
   // s'affichent tous les deux en entier, sans jamais être rognés.
@@ -349,6 +354,11 @@
 
   function cartSubtotal() {
     return cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+  }
+
+  // Nombre total de pièces dans le panier, tous articles/couleurs confondus.
+  function cartTotalQty() {
+    return cart.reduce((sum, i) => sum + i.qty, 0);
   }
 
   /* ------------------------------------------------------------ */
@@ -754,13 +764,16 @@
         <div class="modal-cta-row" style="display:flex;gap:12px;margin-bottom:18px;">
           <div style="display:flex;align-items:center;border:1px solid rgba(23,20,15,.18);border-radius:6px;overflow:hidden;background:rgba(23,20,15,.02);">
             <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">−</button>
-            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#17140F;">1</span>
+            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#17140F;" data-min="1">${MIN_ORDER_QTY}</span>
             <button id="modal-qty-plus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">+</button>
           </div>
           <button class="btn-primary" id="modal-add-to-cart" style="flex:1;height:40px;padding:0 20px;">
             <span>Ajouter au panier</span>
           </button>
         </div>
+        <p style="font-size:11.5px;color:rgba(23,20,15,.5);margin-top:-10px;margin-bottom:18px;">
+          Vente en gros — minimum ${MIN_ORDER_QTY} pièces au total par commande (plusieurs produits/couleurs cumulables).
+        </p>
 
         ${p.related && p.related.length ? `
           <div style="border-top:1px solid rgba(23,20,15,.08);padding-top:14px;">
@@ -849,7 +862,11 @@
     });
 
     // — Qty & Add to cart —
-    let qty = 1;
+    // Quantité par défaut = MIN_ORDER_QTY (vente en gros). L'utilisateur
+    // peut ajuster librement à partir de 1 (input min="1") : la contrainte
+    // des 7 pièces minimum s'applique au TOTAL du panier, pas forcément à
+    // un seul article — elle est vérifiée avant le passage en caisse.
+    let qty = MIN_ORDER_QTY;
     const qtyEl = $("#modal-qty");
     $("#modal-qty-minus").addEventListener("click", () => { if (qty > 1) qty--; qtyEl.textContent = qty; });
     $("#modal-qty-plus").addEventListener("click", () => { qty++; qtyEl.textContent = qty; });
@@ -956,6 +973,29 @@
     $$("[data-qty-plus]", itemsWrap).forEach((b) => b.addEventListener("click", () => updateQty(Number(b.dataset.qtyPlus), 1)));
     $$("[data-qty-minus]", itemsWrap).forEach((b) => b.addEventListener("click", () => updateQty(Number(b.dataset.qtyMinus), -1)));
     $$("[data-remove]", itemsWrap).forEach((b) => b.addEventListener("click", () => removeFromCart(Number(b.dataset.remove))));
+
+    updateCheckoutGate();
+  }
+
+  // Active/désactive visuellement le bouton de commande et affiche un
+  // message d'avertissement quand le panier ne respecte pas encore le
+  // minimum de vente en gros (MIN_ORDER_QTY pièces au total).
+  function updateCheckoutGate() {
+    const btn = $("#checkout-btn");
+    const warn = $("#cart-min-warning");
+    if (!btn) return;
+    const totalQty = cartTotalQty();
+    const ok = totalQty >= MIN_ORDER_QTY;
+    btn.disabled = !ok;
+    btn.classList.toggle("is-disabled", !ok);
+    btn.style.opacity = ok ? "1" : "0.5";
+    btn.style.cursor = ok ? "pointer" : "not-allowed";
+    if (warn) {
+      warn.textContent = ok
+        ? ""
+        : `${MIN_ORDER_MSG} (actuellement ${totalQty}/${MIN_ORDER_QTY})`;
+      warn.classList.toggle("hidden", ok);
+    }
   }
 
   function renderCartBadge() {
@@ -972,6 +1012,7 @@
       openModal("#cart-drawer");
     });
     renderCartBadge();
+    updateCheckoutGate();
   }
 
   /* ------------------------------------------------------------ */
@@ -980,6 +1021,13 @@
   function initCheckout() {
     $("#checkout-btn").addEventListener("click", () => {
       if (cart.length === 0) return;
+      // Garde-fou vente en gros : on bloque l'ouverture du formulaire de
+      // commande si le total du panier n'atteint pas MIN_ORDER_QTY pièces.
+      if (cartTotalQty() < MIN_ORDER_QTY) {
+        toast(MIN_ORDER_MSG);
+        updateCheckoutGate();
+        return;
+      }
       $("#checkout-form-wrap").classList.remove("hidden");
       $("#checkout-success").classList.add("hidden");
       openModal("#checkout-modal");
@@ -989,6 +1037,18 @@
       e.preventDefault();
       const form = e.target;
       const submitBtn = form.querySelector("button[type=submit]");
+
+      // Deuxième garde-fou (au cas où le panier aurait changé entre
+      // l'ouverture de la modale et la soumission) : on bloque l'envoi de
+      // la commande si le total est toujours inférieur au minimum requis.
+      if (cartTotalQty() < MIN_ORDER_QTY) {
+        toast(MIN_ORDER_MSG);
+        closeModal("#checkout-modal");
+        renderCartDrawer();
+        openModal("#cart-drawer");
+        return;
+      }
+
       const payload = Object.fromEntries(new FormData(form).entries());
       // CORRECTION: Ajouter la couleur à chaque article
       payload.items = cart.map((i) => ({ id: i.id, qty: i.qty, color: i.color }));
