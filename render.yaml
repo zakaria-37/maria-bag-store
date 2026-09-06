@@ -7,5 +7,15 @@ services:
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120 --graceful-timeout 30
     healthCheckPath: /api/categories
     envVars:
+      - key: SECRET_KEY
+        sync: false          # à générer et coller dans le dashboard Render
       - key: DATABASE_URL
-        sync: false   # à remplir manuellement dans le dashboard Render
+        sync: false          # ex: postgresql://postgres:<pw>@db.<ref>.supabase.co:5432/postgres
+      - key: SUPABASE_URL
+        sync: false          # ex: https://<ref>.supabase.co
+      - key: SUPABASE_KEY
+        sync: false          # clé service_role (Settings → API)
+      - key: SUPABASE_BUCKET
+        value: products      # nom du bucket (peut rester public)
+      - key: ADMIN_PASSWORD_HASH
+        sync: false          # hash généré avec generate_password_hash()

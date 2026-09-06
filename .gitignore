@@ -1,6 +1,48 @@
+# ── Python ──────────────────────────────────────────────────────────────────
 __pycache__/
-*.pyc
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Environnements virtuels ──────────────────────────────────────────────────
 .venv/
 venv/
-data/mariabag.db
+env/
+ENV/
+
+# ── Variables d'environnement (JAMAIS committer) ─────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Bases de données locales ─────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ── Uploads utilisateur (garder le dossier, ignorer le contenu) ─────────────
+static/uploads/*
+!static/uploads/products/.gitkeep
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Éditeurs et OS ───────────────────────────────────────────────────────────
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── Coverage / tests ─────────────────────────────────────────────────────────
+.coverage
+htmlcov/
+.pytest_cache/

@@ -1,21 +1,23 @@
 """
-MARIA BAG — Serveur Flask
+MARIA BAG — Serveur Flask (version sécurisée)
 Vente cabas, valises & sacs — fabricant et revendeur de sacs.
 
 Base de données : Supabase (PostgreSQL via psycopg2)
-Stockage images : Supabase Storage (bucket "products")
+Stockage images  : Supabase Storage (bucket "products")
 
-Variables d'environnement requises :
-    DATABASE_URL        — postgresql://postgres:<password>@db.<ref>.supabase.co:5432/postgres
+Variables d'environnement requises (.env ou dashboard Render) :
+    SECRET_KEY          — clé secrète Flask (sessions, CSRF)
+    DATABASE_URL        — postgresql://postgres:<pw>@db.<ref>.supabase.co:5432/postgres
     SUPABASE_URL        — https://<ref>.supabase.co
-    SUPABASE_KEY        — votre clé service_role (Settings → API → service_role)
-    SUPABASE_BUCKET     — nom du bucket (défaut: products)
+    SUPABASE_KEY        — clé service_role (Settings → API → service_role)
+    SUPABASE_BUCKET     — nom du bucket (défaut : products)
+    ADMIN_PASSWORD_HASH — hash bcrypt du mot de passe admin
+                          (générer avec : python -c "from werkzeug.security import
+                           generate_password_hash; print(generate_password_hash('motdepasse'))")
 
-Lancement :
-    pip install flask psycopg2-binary gunicorn supabase
-    export DATABASE_URL="postgresql://..."
-    export SUPABASE_URL="https://xxxx.supabase.co"
-    export SUPABASE_KEY="your-service-role-key"
+Lancement local :
+    pip install -r requirements.txt
+    cp .env.example .env   # puis remplir les valeurs
     python app.py
 Puis ouvrir http://127.0.0.1:5000
 """
@@ -26,32 +28,62 @@ import random
 import time
 import uuid
 from datetime import datetime
+from functools import wraps
+
+# ── Chargement des variables d'environnement ────────────────────────────────
+from dotenv import load_dotenv
+load_dotenv()  # lit le fichier .env si présent (dev local) ; sans effet en prod
 
 import psycopg2
 import psycopg2.extras
 
-from flask import Flask, g, jsonify, request, render_template, abort
+from flask import (
+    Flask, g, jsonify, request, render_template,
+    abort, session, redirect, url_for,
+)
 from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash, check_password_hash
 from supabase import create_client, Client
 
-BASE_DIR   = os.path.dirname(os.path.abspath(__file__))
+# ── Configuration ────────────────────────────────────────────────────────────
+
+BASE_DIR          = os.path.dirname(os.path.abspath(__file__))
 ALLOWED_IMAGE_EXT = {"png", "jpg", "jpeg", "webp", "gif"}
 
-DATABASE_URL    = os.environ.get("DATABASE_URL", "")
-SUPABASE_URL    = os.environ.get("SUPABASE_URL", "")
-SUPABASE_KEY    = os.environ.get("SUPABASE_KEY", "")
-SUPABASE_BUCKET = os.environ.get("SUPABASE_BUCKET", "products")
+# Toutes les valeurs sensibles viennent de l'environnement — jamais en dur.
+DATABASE_URL    = os.getenv("DATABASE_URL", "")
+SUPABASE_URL    = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY    = os.getenv("SUPABASE_KEY", "")
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "products")
+
+# Le hash du mot de passe admin est stocké en variable d'environnement.
+# Générer avec : python -c "from werkzeug.security import generate_password_hash;
+#                            print(generate_password_hash('votre_mdp'))"
+ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH", "")
 
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = Flask(__name__)
-app.config["JSON_SORT_KEYS"] = False
-app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024  # 20 Mo
+
+# SECRET_KEY obligatoire pour les sessions Flask (cookies signés).
+# Si absent en production, on lève une erreur explicite au démarrage.
+_secret = os.getenv("SECRET_KEY")
+if not _secret:
+    raise RuntimeError(
+        "La variable d'environnement SECRET_KEY est absente. "
+        "Définissez-la dans votre fichier .env ou dans le dashboard Render."
+    )
+app.secret_key = _secret
+
+app.config["JSON_SORT_KEYS"]       = False
+app.config["MAX_CONTENT_LENGTH"]   = 20 * 1024 * 1024  # 20 Mo
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+# En production (HTTPS), activer :
+# app.config["SESSION_COOKIE_SECURE"] = True
 
 
-# --------------------------------------------------------------------------
-# Aide base de données (psycopg2 + RealDictCursor)
-# --------------------------------------------------------------------------
+# ── Aide base de données (psycopg2 + RealDictCursor) ────────────────────────
 
 def get_db():
     db = getattr(g, "_database", None)
@@ -69,8 +101,6 @@ def get_db():
             except psycopg2.OperationalError as e:
                 last_err = e
                 time.sleep(1.5)
-        # 3 tentatives épuisées : on laisse remonter l'erreur (visible dans les
-        # logs Render) plutôt que de planter silencieusement.
         raise last_err
     return db
 
@@ -84,9 +114,22 @@ def close_connection(exception):
         db.close()
 
 
-# --------------------------------------------------------------------------
-# Schéma PostgreSQL
-# --------------------------------------------------------------------------
+# ── Décorateur d'authentification admin ─────────────────────────────────────
+
+def admin_required(f):
+    """Protège une route : redirige vers /admin/login si non authentifié."""
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if not session.get("admin_logged_in"):
+            # Pour les routes API → 401 JSON ; pour les pages → redirection
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Authentification requise."}), 401
+            return redirect(url_for("admin_login_page"))
+        return f(*args, **kwargs)
+    return decorated
+
+
+# ── Schéma PostgreSQL ────────────────────────────────────────────────────────
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS products (
@@ -153,9 +196,7 @@ CREATE TABLE IF NOT EXISTS newsletter (
 );
 """
 
-# --------------------------------------------------------------------------
-# Données de référence
-# --------------------------------------------------------------------------
+# ── Données de référence ─────────────────────────────────────────────────────
 
 CURRENCY_CODE  = "DZD"
 CURRENCY_LABEL = "DA"
@@ -169,8 +210,8 @@ CATEGORIES = [
 
 MATERIALS = ["Cuir pleine fleur", "Veau grainé", "Toile cirée",
              "Daim", "Nubuck", "Nylon recyclé", "Cuir Saffiano"]
-COLORS = ["Noir", "Cognac", "Ivoire", "Terre cuite",
-          "Olive", "Sable", "Bordeaux", "Camel"]
+COLORS    = ["Noir", "Cognac", "Ivoire", "Terre cuite",
+             "Olive", "Sable", "Bordeaux", "Camel"]
 
 PRODUCT_NAMES = {
     "backpacks": ["Sac à dos Atlas", "Sac à dos Voyageur", "Sac Métro Citadin",
@@ -191,9 +232,7 @@ PRICE_RANGES = {
 }
 
 
-# --------------------------------------------------------------------------
-# Init / seed
-# --------------------------------------------------------------------------
+# ── Init / seed ───────────────────────────────────────────────────────────────
 
 def seed_if_empty(cur):
     cur.execute("SELECT COUNT(*) AS c FROM products")
@@ -217,7 +256,7 @@ def seed_if_empty(cur):
             )
             material = rng.choice(MATERIALS)
             color    = rng.choice(COLORS)
-            slug = f"{cat['slug']}-{name.lower().replace(' ', '-')}"
+            slug     = f"{cat['slug']}-{name.lower().replace(' ', '-')}"
             description = (
                 f"Le {name} est confectionné à la main en {material.lower()}, dans un "
                 f"coloris {color.lower()}. Dessiné dans notre atelier Maria Bag, il "
@@ -225,6 +264,7 @@ def seed_if_empty(cur):
                 f"renforcées, quincaillerie en laiton massif et garantie de réparation "
                 f"à vie."
             )
+            # Requête paramétrée — aucune interpolation de variable utilisateur dans le SQL.
             cur.execute(
                 """INSERT INTO products
                    (name, slug, category, price, compare_price, description, material,
@@ -249,7 +289,7 @@ def init_db():
         with conn:
             with conn.cursor() as cur:
                 cur.execute(SCHEMA)
-                # Migration douce : ajoute la colonne images si absente.
+                # Migration douce : ajoute images si absent
                 cur.execute("""
                     SELECT column_name FROM information_schema.columns
                     WHERE table_name='products' AND column_name='images'
@@ -258,10 +298,7 @@ def init_db():
                     cur.execute(
                         "ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'"
                     )
-                # Migration douce : ajoute la colonne color_images si absente.
-                # Stocke un objet JSON { "Nom de couleur": "url_de_la_photo" }
-                # qui associe chaque variante de couleur à une photo précise
-                # parmi celles déjà uploadées dans `images`.
+                # Migration douce : ajoute color_images si absent
                 cur.execute("""
                     SELECT column_name FROM information_schema.columns
                     WHERE table_name='products' AND column_name='color_images'
@@ -277,10 +314,10 @@ def init_db():
 
 def row_to_product(row):
     d = dict(row)
-    d["in_stock"]  = d["stock"] > 0
-    d["featured"]  = bool(d["featured"])
-    d["is_new"]    = bool(d["is_new"])
-    d["currency"]  = CURRENCY_LABEL
+    d["in_stock"] = d["stock"] > 0
+    d["featured"] = bool(d["featured"])
+    d["is_new"]   = bool(d["is_new"])
+    d["currency"] = CURRENCY_LABEL
     try:
         d["images"] = json.loads(d.get("images") or "[]")
     except (TypeError, ValueError):
@@ -292,18 +329,14 @@ def row_to_product(row):
     return d
 
 
-# --------------------------------------------------------------------------
-# Pages
-# --------------------------------------------------------------------------
+# ── Pages publiques ──────────────────────────────────────────────────────────
 
 @app.route("/")
 def index():
     return render_template("index.html")
 
 
-# --------------------------------------------------------------------------
-# API — Catalogue
-# --------------------------------------------------------------------------
+# ── API — Catalogue ──────────────────────────────────────────────────────────
 
 @app.route("/api/categories")
 def api_categories():
@@ -317,13 +350,15 @@ def api_categories():
 
 @app.route("/api/products")
 def api_products():
-    db = get_db()
+    db       = get_db()
     category  = request.args.get("category", "").strip()
     search    = request.args.get("search",   "").strip()
     sort      = request.args.get("sort", "featured")
     max_price = request.args.get("max_price", type=float)
     only_new  = request.args.get("new") == "1"
 
+    # Toutes les clauses utilisateur sont transmises via paramètres (%s),
+    # jamais interpolées directement dans la chaîne SQL.
     query  = "SELECT * FROM products WHERE 1=1"
     params = []
 
@@ -351,6 +386,8 @@ def api_products():
         "rating":     "rating DESC",
         "name":       "name ASC",
     }
+    # On force le passage par la whitelist — aucune valeur non listée ne peut
+    # être injectée dans la clause ORDER BY.
     query += " ORDER BY " + sort_map.get(sort, sort_map["featured"])
 
     with db.cursor() as cur:
@@ -385,13 +422,11 @@ def api_products_featured():
     return jsonify([row_to_product(r) for r in rows])
 
 
-# --------------------------------------------------------------------------
-# API — Commandes sur mesure
-# --------------------------------------------------------------------------
+# ── API — Commandes sur mesure ───────────────────────────────────────────────
 
 @app.route("/api/custom-order", methods=["POST"])
 def api_custom_order():
-    data = request.get_json(silent=True) or {}
+    data     = request.get_json(silent=True) or {}
     required = ["full_name", "email", "category", "description"]
     missing  = [f for f in required if not str(data.get(f, "")).strip()]
     if missing:
@@ -416,18 +451,18 @@ def api_custom_order():
         )
     db.commit()
     return jsonify({
-        "message": "Votre demande de commande sur mesure a bien été reçue. Notre "
-                   "atelier vous recontactera sous 2 jours ouvrés.",
+        "message": (
+            "Votre demande de commande sur mesure a bien été reçue. "
+            "Notre atelier vous recontactera sous 2 jours ouvrés."
+        ),
     }), 201
 
 
-# --------------------------------------------------------------------------
-# API — Contact
-# --------------------------------------------------------------------------
+# ── API — Contact ────────────────────────────────────────────────────────────
 
 @app.route("/api/contact", methods=["POST"])
 def api_contact():
-    data = request.get_json(silent=True) or {}
+    data     = request.get_json(silent=True) or {}
     required = ["full_name", "email", "message"]
     missing  = [f for f in required if not str(data.get(f, "")).strip()]
     if missing:
@@ -450,9 +485,7 @@ def api_contact():
     return jsonify({"message": "Merci — votre message a bien été transmis à notre équipe."}), 201
 
 
-# --------------------------------------------------------------------------
-# API — Newsletter
-# --------------------------------------------------------------------------
+# ── API — Newsletter ─────────────────────────────────────────────────────────
 
 @app.route("/api/newsletter", methods=["POST"])
 def api_newsletter():
@@ -475,16 +508,14 @@ def api_newsletter():
     return jsonify({"message": "Inscription confirmée ! Bienvenue dans la maison Maria Bag."}), 201
 
 
-# --------------------------------------------------------------------------
-# API — Panier / Commande
-# --------------------------------------------------------------------------
+# ── API — Commandes ──────────────────────────────────────────────────────────
 
-MIN_ORDER_QTY = 7  # Vente en gros : minimum 7 pièces au total par commande
+MIN_ORDER_QTY = 7  # Vente en gros : minimum 7 pièces par commande
 
 
 @app.route("/api/orders", methods=["POST"])
 def api_create_order():
-    data    = request.get_json(silent=True) or {}
+    data     = request.get_json(silent=True) or {}
     required = ["full_name", "email", "phone", "address", "city", "items"]
     missing  = [f for f in required if not data.get(f)]
     if missing:
@@ -494,7 +525,6 @@ def api_create_order():
     if not isinstance(items, list) or len(items) == 0:
         return jsonify({"error": "Votre panier est vide."}), 400
 
-    # Vérification côté serveur : quantité totale minimale (vente en gros)
     total_qty_requested = 0
     for item in items:
         try:
@@ -505,18 +535,19 @@ def api_create_order():
         return jsonify({
             "error": (
                 f"La vente s'effectue uniquement en gros. "
-                f"Minimum {MIN_ORDER_QTY} pièces requises pour passer commande "
+                f"Minimum {MIN_ORDER_QTY} pièces requises "
                 f"(actuellement {total_qty_requested})."
             )
         }), 400
 
-    db = get_db()
+    db       = get_db()
     subtotal = 0
     verified_items = []
     with db.cursor() as cur:
         for item in items:
             pid = item.get("id")
             qty = max(1, int(item.get("qty", 1)))
+            # Requête paramétrée — pid ne peut pas modifier la structure SQL.
             cur.execute("SELECT * FROM products WHERE id = %s", (pid,))
             row = cur.fetchone()
             if row is None:
@@ -531,15 +562,11 @@ def api_create_order():
         if not verified_items:
             return jsonify({"error": "Aucun article valide trouvé dans le panier."}), 400
 
-        # Deuxième contrôle sur les articles réellement vérifiés en base
-        # (protège contre des ids invalides gonflant artificiellement le
-        # total envoyé par le client).
         verified_total_qty = sum(vi["qty"] for vi in verified_items)
         if verified_total_qty < MIN_ORDER_QTY:
             return jsonify({
                 "error": (
-                    f"La vente s'effectue uniquement en gros. "
-                    f"Minimum {MIN_ORDER_QTY} pièces requises pour passer commande "
+                    f"Minimum {MIN_ORDER_QTY} pièces requises "
                     f"(actuellement {verified_total_qty})."
                 )
             }), 400
@@ -555,7 +582,7 @@ def api_create_order():
             (
                 reference,
                 data["full_name"].strip(), data["email"].strip(),
-                data["phone"].strip(),    data["address"].strip(),
+                data["phone"].strip(),     data["address"].strip(),
                 data["city"].strip(),
                 str(data.get("notes", "")).strip(),
                 json.dumps(verified_items),
@@ -570,7 +597,7 @@ def api_create_order():
         "subtotal":  subtotal,
         "currency":  CURRENCY_LABEL,
         "items":     verified_items,
-        "message":   (
+        "message": (
             "Votre demande de commande a bien été reçue. Nous confirmerons la "
             "disponibilité, les frais de livraison et le paiement par email."
         ),
@@ -590,9 +617,7 @@ def api_get_order(reference):
     return jsonify(order)
 
 
-# --------------------------------------------------------------------------
-# Gestion des erreurs
-# --------------------------------------------------------------------------
+# ── Gestion des erreurs ──────────────────────────────────────────────────────
 
 @app.errorhandler(404)
 def not_found(e):
@@ -610,27 +635,72 @@ def server_error(e):
 
 @app.errorhandler(psycopg2.OperationalError)
 def db_unavailable(e):
-    # La base met parfois quelques secondes à répondre après une période
-    # d'inactivité (plan gratuit Render + Supabase). On renvoie un 503 clair
-    # au lieu d'un 500 générique, pour que le front puisse réessayer.
     app.logger.error("Connexion base de données indisponible : %s", e)
     return jsonify({"error": "Base de données temporairement indisponible, réessayez."}), 503
 
 
-# --------------------------------------------------------------------------
-# Administration — Page
-# --------------------------------------------------------------------------
+# ── Administration — Authentification ────────────────────────────────────────
+
+@app.route("/admin/login", methods=["GET"])
+def admin_login_page():
+    """Page de connexion admin (renvoie index.html — le SPA gère la vue)."""
+    if session.get("admin_logged_in"):
+        return redirect(url_for("admin_page"))
+    return render_template("index.html")
+
+
+@app.route("/api/admin/login", methods=["POST"])
+def api_admin_login():
+    """
+    Authentification admin via mot de passe hashé.
+    Le hash est stocké dans la variable d'env ADMIN_PASSWORD_HASH.
+    On utilise check_password_hash (werkzeug) pour une comparaison sécurisée.
+    """
+    data     = request.get_json(silent=True) or {}
+    password = str(data.get("password", "")).strip()
+
+    if not password:
+        return jsonify({"error": "Mot de passe requis."}), 400
+
+    if not ADMIN_PASSWORD_HASH:
+        app.logger.error("ADMIN_PASSWORD_HASH non configuré.")
+        return jsonify({"error": "Authentification admin non configurée."}), 500
+
+    # check_password_hash est résistant aux attaques temporelles.
+    if not check_password_hash(ADMIN_PASSWORD_HASH, password):
+        return jsonify({"error": "Identifiants invalides."}), 401
+
+    session["admin_logged_in"] = True
+    session.permanent = False  # Session expire à la fermeture du navigateur
+    return jsonify({"message": "Connecté avec succès."}), 200
+
+
+@app.route("/api/admin/logout", methods=["POST"])
+def api_admin_logout():
+    session.clear()
+    return jsonify({"message": "Déconnecté."}), 200
+
+
+@app.route("/api/admin/me")
+def api_admin_me():
+    """Permet au front de vérifier si la session admin est active."""
+    if session.get("admin_logged_in"):
+        return jsonify({"authenticated": True}), 200
+    return jsonify({"authenticated": False}), 401
+
+
+# ── Administration — Page ────────────────────────────────────────────────────
 
 @app.route("/admin")
+@admin_required
 def admin_page():
     return render_template("admin.html")
 
 
-# --------------------------------------------------------------------------
-# Administration — API
-# --------------------------------------------------------------------------
+# ── Administration — API (toutes les routes protégées par @admin_required) ───
 
 @app.route("/api/admin/stats")
+@admin_required
 def admin_stats():
     db = get_db()
     with db.cursor() as cur:
@@ -647,8 +717,9 @@ def admin_stats():
 # ----- Products (Admin CRUD) -----
 
 @app.route("/api/admin/products", methods=["POST"])
+@admin_required
 def admin_create_product():
-    data    = request.get_json(silent=True) or {}
+    data     = request.get_json(silent=True) or {}
     required = ["name", "category", "price", "description"]
     missing  = [f for f in required if not str(data.get(f, "")).strip()]
     if missing:
@@ -671,11 +742,11 @@ def admin_create_product():
                 int(data["compare_price"]) if data.get("compare_price") else None,
                 data["description"].strip(),
                 str(data.get("material", "")).strip(),
-                str(data.get("color", "")).strip(),
+                str(data.get("color",    "")).strip(),
                 f"mariabag-admin-{random.randint(100,999)}",
-                int(data.get("stock", 0)),
+                int(data.get("stock",    0)),
                 int(data.get("featured", 0)),
-                int(data.get("is_new", 0)),
+                int(data.get("is_new",   0)),
                 float(data.get("rating", 4.5)),
                 now,
             ),
@@ -686,6 +757,7 @@ def admin_create_product():
 
 
 @app.route("/api/admin/products")
+@admin_required
 def admin_list_products():
     db = get_db()
     with db.cursor() as cur:
@@ -695,6 +767,7 @@ def admin_list_products():
 
 
 @app.route("/api/admin/products/<int:product_id>", methods=["PUT"])
+@admin_required
 def admin_update_product(product_id):
     data = request.get_json(silent=True) or {}
     db   = get_db()
@@ -703,6 +776,8 @@ def admin_update_product(product_id):
         if not cur.fetchone():
             return jsonify({"error": "Produit introuvable."}), 404
 
+        # Whitelist explicite des colonnes modifiables — on ne construit jamais
+        # le nom de colonne à partir de l'entrée utilisateur.
         updatable = {
             "name": str, "category": str, "description": str,
             "material": str, "color": str,
@@ -727,6 +802,7 @@ def admin_update_product(product_id):
 
 
 @app.route("/api/admin/products/<int:product_id>", methods=["DELETE"])
+@admin_required
 def admin_delete_product(product_id):
     db = get_db()
     with db.cursor() as cur:
@@ -742,16 +818,19 @@ def admin_delete_product(product_id):
     except (TypeError, ValueError):
         images = []
     for fname in images:
-        fpath = os.path.join(UPLOAD_DIR, fname)
-        if os.path.isfile(fpath):
-            os.remove(fpath)
+        storage_key = fname.split("/")[-1]
+        try:
+            supabase.storage.from_(SUPABASE_BUCKET).remove([storage_key])
+        except Exception:
+            pass
 
     return jsonify({"message": "Produit supprimé."})
 
 
-# ----- Product images (Admin) -----
+# ----- Images produit (Admin) -----
 
 @app.route("/api/admin/products/<int:product_id>/images", methods=["POST"])
+@admin_required
 def admin_upload_product_images(product_id):
     db = get_db()
     with db.cursor() as cur:
@@ -772,21 +851,20 @@ def admin_upload_product_images(product_id):
 
     saved, rejected = [], []
     for f in files:
+        # secure_filename neutralise les séquences de traversée (../, etc.)
         original = secure_filename(f.filename)
         ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
         if ext not in ALLOWED_IMAGE_EXT:
             rejected.append(f.filename)
             continue
-        fname = f"{product_id}-{uuid.uuid4().hex[:10]}.{ext}"
-        mime = f"image/{ext if ext != 'jpg' else 'jpeg'}"
+        fname     = f"{product_id}-{uuid.uuid4().hex[:10]}.{ext}"
+        mime      = f"image/{ext if ext != 'jpg' else 'jpeg'}"
         file_bytes = f.read()
-        # Upload vers Supabase Storage
         supabase.storage.from_(SUPABASE_BUCKET).upload(
             fname,
             file_bytes,
             {"content-type": mime, "upsert": "true"},
         )
-        # Récupère l'URL publique permanente
         public_url = supabase.storage.from_(SUPABASE_BUCKET).get_public_url(fname)
         saved.append(public_url)
         current.append(public_url)
@@ -810,6 +888,7 @@ def admin_upload_product_images(product_id):
 
 
 @app.route("/api/admin/products/<int:product_id>/images", methods=["DELETE"])
+@admin_required
 def admin_delete_product_image(product_id):
     data     = request.get_json(silent=True) or {}
     filename = str(data.get("filename", "")).strip()
@@ -835,8 +914,6 @@ def admin_delete_product_image(product_id):
 
     current.remove(filename)
 
-    # Nettoyage : si cette photo était associée à une ou plusieurs couleurs,
-    # on retire ces associations pour ne pas laisser de référence orpheline.
     try:
         color_images = json.loads(row["color_images"] or "{}")
     except (TypeError, ValueError):
@@ -850,27 +927,23 @@ def admin_delete_product_image(product_id):
         )
     db.commit()
 
-    # Supprime depuis Supabase Storage
-    # filename peut être une URL publique complète — on extrait juste le nom du fichier
     storage_key = filename.split("/")[-1]
     try:
         supabase.storage.from_(SUPABASE_BUCKET).remove([storage_key])
     except Exception:
-        pass  # Si déjà supprimé ou introuvable, on continue
+        pass
 
     return jsonify({
-        "message": "Photo supprimée.",
-        "images": current,
+        "message":      "Photo supprimée.",
+        "images":       current,
         "color_images": color_images,
     })
 
 
 # ----- Association couleur ↔ photo (Admin) -----
-# Permet d'associer, pour un produit donné, une couleur précise (ex: "Noir")
-# à l'une de ses photos déjà uploadées. Stocké en base dans la colonne
-# `color_images` sous la forme d'un objet JSON { "Noir": "<url photo>" }.
 
 @app.route("/api/admin/products/<int:product_id>/color-images", methods=["PUT"])
+@admin_required
 def admin_set_color_image(product_id):
     data  = request.get_json(silent=True) or {}
     color = str(data.get("color", "")).strip()
@@ -893,7 +966,7 @@ def admin_set_color_image(product_id):
         images = []
     if image not in images:
         return jsonify({
-            "error": "Cette photo ne fait pas partie des photos déjà uploadées pour ce produit."
+            "error": "Cette photo ne fait pas partie des photos uploadées pour ce produit."
         }), 400
 
     try:
@@ -912,6 +985,7 @@ def admin_set_color_image(product_id):
 
 
 @app.route("/api/admin/products/<int:product_id>/color-images", methods=["DELETE"])
+@admin_required
 def admin_unset_color_image(product_id):
     data  = request.get_json(silent=True) or {}
     color = str(data.get("color", "")).strip()
@@ -940,9 +1014,10 @@ def admin_unset_color_image(product_id):
     return jsonify({"message": "Association retirée.", "color_images": color_images})
 
 
-# ----- Orders (Admin) -----
+# ----- Commandes (Admin) -----
 
 @app.route("/api/admin/orders")
+@admin_required
 def admin_list_orders():
     db     = get_db()
     status = request.args.get("status", "").strip()
@@ -954,7 +1029,9 @@ def admin_list_orders():
         params.append(status)
     query += " ORDER BY created_at DESC"
     if limit:
-        query += f" LIMIT {limit}"
+        # limit est typé int par Flask (type=int) — pas d'injection possible.
+        query += " LIMIT %s"
+        params.append(limit)
     with db.cursor() as cur:
         cur.execute(query, params)
         rows = cur.fetchall()
@@ -967,6 +1044,7 @@ def admin_list_orders():
 
 
 @app.route("/api/admin/orders/<int:order_id>")
+@admin_required
 def admin_get_order(order_id):
     db = get_db()
     with db.cursor() as cur:
@@ -980,6 +1058,7 @@ def admin_get_order(order_id):
 
 
 @app.route("/api/admin/orders/<int:order_id>/status", methods=["PUT"])
+@admin_required
 def admin_update_order_status(order_id):
     data   = request.get_json(silent=True) or {}
     status = str(data.get("status", "")).strip()
@@ -993,9 +1072,10 @@ def admin_update_order_status(order_id):
     return jsonify({"message": "Statut mis à jour."})
 
 
-# ----- Custom Orders (Admin) -----
+# ----- Commandes sur mesure (Admin) -----
 
 @app.route("/api/admin/custom-orders")
+@admin_required
 def admin_list_custom_orders():
     db     = get_db()
     status = request.args.get("status", "").strip()
@@ -1007,7 +1087,8 @@ def admin_list_custom_orders():
         params.append(status)
     query += " ORDER BY created_at DESC"
     if limit:
-        query += f" LIMIT {limit}"
+        query += " LIMIT %s"
+        params.append(limit)
     with db.cursor() as cur:
         cur.execute(query, params)
         rows = cur.fetchall()
@@ -1015,6 +1096,7 @@ def admin_list_custom_orders():
 
 
 @app.route("/api/admin/custom-orders/<int:order_id>")
+@admin_required
 def admin_get_custom_order(order_id):
     db = get_db()
     with db.cursor() as cur:
@@ -1026,6 +1108,7 @@ def admin_get_custom_order(order_id):
 
 
 @app.route("/api/admin/custom-orders/<int:order_id>/status", methods=["PUT"])
+@admin_required
 def admin_update_custom_status(order_id):
     data   = request.get_json(silent=True) or {}
     status = str(data.get("status", "")).strip()
@@ -1044,6 +1127,7 @@ def admin_update_custom_status(order_id):
 # ----- Messages (Admin) -----
 
 @app.route("/api/admin/messages")
+@admin_required
 def admin_list_messages():
     db = get_db()
     with db.cursor() as cur:
@@ -1055,6 +1139,7 @@ def admin_list_messages():
 # ----- Newsletter (Admin) -----
 
 @app.route("/api/admin/newsletter")
+@admin_required
 def admin_list_newsletter():
     db = get_db()
     with db.cursor() as cur:
@@ -1063,10 +1148,10 @@ def admin_list_newsletter():
     return jsonify([dict(r) for r in rows])
 
 
-# --------------------------------------------------------------------------
+# ── Point d'entrée ───────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(debug=False, host="0.0.0.0", port=5000)
 else:
     init_db()
