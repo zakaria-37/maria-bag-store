@@ -1153,7 +1153,43 @@
   }
 
   /* ------------------------------------------------------------ */
-  /* Formulaires sur mesure / contact / newsletter                  */
+  /* Formulaire Sur-Mesure (multipart : champs + fichier joint)      */
+  /* ------------------------------------------------------------ */
+  function initCustomOrderForm() {
+    const form = $("#custom-order-form");
+    const status = $("#custom-order-status");
+    if (!form) return;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = form.querySelector("button[type=submit]");
+      const originalText = submitBtn.textContent;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Envoi en cours…";
+      status.textContent = "";
+      status.classList.remove("text-red-400");
+
+      try {
+        // FormData conserve le fichier joint ; ne PAS fixer Content-Type
+        // manuellement (le navigateur doit générer la boundary multipart).
+        const formData = new FormData(form);
+        const res = await fetch(API.customOrder, { method: "POST", body: formData });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Une erreur est survenue");
+        status.textContent = data.message;
+        form.reset();
+      } catch (err) {
+        status.textContent = err.message;
+        status.classList.add("text-red-400");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalText;
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------ */
+  /* Formulaires contact / newsletter (JSON simple)                  */
   /* ------------------------------------------------------------ */
   function initSimpleForm(formId, endpoint, statusId, successMsg) {
     const form = $(`#${formId}`);
@@ -1226,7 +1262,7 @@
     initCart();
     initCheckout();
     initSmoothAnchors();
-    initSimpleForm("custom-order-form", API.customOrder, "custom-order-status");
+    initCustomOrderForm();
     initSimpleForm("contact-form", API.contact, "contact-status");
     initSimpleForm("newsletter-form", API.newsletter, "newsletter-status");
 

@@ -89,6 +89,16 @@
   .badge-new      { background:#FEF3C7; color:#92400E; }
   .badge-processing{background:#DBEAFE; color:#1E40AF;}
   .badge-done     { background:#D1FAE5; color:#065F46; }
+  /* Statuts du workflow "Sur-mesure" */
+  .badge-reviewing{ background:#DBEAFE; color:#1E40AF; }
+  .badge-quoted   { background:#EDE9FE; color:#5B21B6; }
+  .badge-accepted { background:#DCFCE7; color:#166534; }
+
+  /* Miniature de fichier de référence dans le tableau */
+  .ref-thumb {
+    width: 34px; height: 34px; border-radius: 5px; object-fit: cover;
+    border: 1px solid rgba(23,20,15,0.12); display: block;
+  }
 
   /* Fields */
   .field-label { display:block; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(23,20,15,0.5); margin-bottom:5px; }
@@ -438,24 +448,31 @@
 
       <!-- ======== CUSTOM ORDERS ======== -->
       <div id="panel-custom-orders" class="panel">
-        <div class="flex gap-3 mb-5">
+        <div class="flex gap-3 mb-5 flex-wrap items-center">
           <select id="custom-status-filter" class="field-input" style="max-width:180px;" onchange="loadCustomOrders()">
             <option value="">Tous les statuts</option>
-            <option value="new">Nouveau</option>
-            <option value="processing">En cours</option>
-            <option value="done">Traité</option>
-            <option value="cancelled">Annulé</option>
+            <option value="pending">En attente</option>
+            <option value="reviewing">En cours d'étude</option>
+            <option value="quoted">Devis envoyé</option>
+            <option value="accepted">Accepté</option>
+            <option value="done">Terminé</option>
           </select>
+          <label class="flex items-center gap-2 text-xs uppercase tracking-wide text-charcoal/50" style="cursor:pointer;">
+            <input type="checkbox" id="custom-archived-filter" onchange="loadCustomOrders()">
+            Voir les demandes archivées
+          </label>
         </div>
         <div style="background:white;border:1px solid rgba(23,20,15,0.08);border-radius:8px;overflow:hidden;">
           <div style="overflow-x:auto;">
             <table>
               <thead>
                 <tr>
+                  <th>Réf.</th>
                   <th>Client</th>
-                  <th>Email</th>
-                  <th>Téléphone</th>
+                  <th>Contact</th>
+                  <th>Projet</th>
                   <th>Catégorie</th>
+                  <th>Quantité</th>
                   <th>Budget</th>
                   <th>Statut</th>
                   <th>Date</th>
@@ -603,7 +620,11 @@
   <div class="modal-box p-8">
     <h3 class="font-display text-3xl mb-6">Demande sur-mesure</h3>
     <div id="modal-custom-content"></div>
-    <div class="flex justify-end gap-3 mt-7">
+    <div class="flex justify-between items-center gap-3 mt-7">
+      <div class="flex gap-2">
+        <button id="modal-custom-archive-btn" class="btn-ghost" onclick="archiveCustomOrder(currentCustomOrderId)"></button>
+        <button class="btn-ghost" style="color:#991B1B;" onclick="deleteCustomOrder(currentCustomOrderId)">Supprimer</button>
+      </div>
       <button class="btn-ghost" onclick="closeModal('modal-custom')">Fermer</button>
     </div>
   </div>

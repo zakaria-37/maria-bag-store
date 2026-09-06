@@ -236,18 +236,50 @@ const fmtDate = (s) => s ? new Date(s).toLocaleDateString("fr-FR", { day: "2-dig
 const STATUS_LABEL = {
   pending: "En attente", confirmed: "Confirmée", shipped: "Expédiée",
   delivered: "Livrée", cancelled: "Annulée",
-  new: "Nouveau", processing: "En cours", done: "Traité",
+  // Anciens statuts (demandes créées avant l'enrichissement du formulaire) :
+  new: "Nouveau", processing: "En cours",
+  // Workflow "Sur-mesure" actuel :
+  reviewing: "En cours d'étude", quoted: "Devis envoyé",
+  accepted: "Accepté", done: "Terminé",
 };
 const STATUS_BADGE = {
   pending: "badge-pending", confirmed: "badge-confirmed", shipped: "badge-shipped",
   delivered: "badge-delivered", cancelled: "badge-cancelled",
-  new: "badge-new", processing: "badge-processing", done: "badge-done",
+  new: "badge-new", processing: "badge-processing",
+  reviewing: "badge-reviewing", quoted: "badge-quoted",
+  accepted: "badge-accepted", done: "badge-done",
 };
 function badge(status) {
   return `<span class="badge ${STATUS_BADGE[status] || ""}">${STATUS_LABEL[status] || status}</span>`;
 }
 
 const CAT_LABEL = { backpacks: "Sac à dos", handbags: "Sac à main", totes: "Cabas", travel: "Voyage" };
+
+/* Libellés spécifiques au formulaire "Sur-mesure" enrichi */
+const CUSTOM_PROJECT_LABEL = {
+  "b2b-gift": "Cadeau d'entreprise / B2B",
+  "custom-line": "Ligne personnalisée",
+  "unique-piece": "Pièce unique / malle",
+  "other": "Autre",
+};
+const CUSTOM_CATEGORY_LABEL = {
+  "handbag": "Sac à main",
+  "travel-trunk": "Sac de voyage / malle",
+  "small-leather-goods": "Petite maroquinerie",
+  "custom-accessory": "Accessoire sur-mesure",
+};
+const CUSTOM_MATERIAL_LABEL = {
+  "leather": "Cuir véritable",
+  "faux-leather": "Skaï / simili cuir",
+  "canvas": "Toile / tissu",
+  "advise-me": "À conseiller",
+};
+const CUSTOM_QUANTITY_LABEL = {
+  "1-10": "1 à 10 pièces",
+  "10-50": "10 à 50 pièces",
+  "50-200": "50 à 200 pièces",
+  "200+": "200 pièces et plus",
+};
 
 /* ------------------------------------------------------------------
    API wrappers
@@ -301,7 +333,7 @@ async function loadDashboard() {
       rcEl.innerHTML = recentCustom.map((c) => `
         <div class="flex items-center justify-between py-2 border-b border-charcoal/5 last:border-0 text-sm gap-2">
           <span class="truncate flex-1">${c.full_name}</span>
-          <span class="text-charcoal/50 shrink-0">${CAT_LABEL[c.category] || c.category}</span>
+          <span class="text-charcoal/50 shrink-0">${CUSTOM_CATEGORY_LABEL[c.category] || c.category}</span>
           <span class="shrink-0">${badge(c.status)}</span>
         </div>`).join("");
     }
@@ -741,33 +773,48 @@ async function updateOrderStatus(id, status) {
 /* ------------------------------------------------------------------
    CUSTOM ORDERS
    ------------------------------------------------------------------ */
+let currentCustomOrderId = null;
+
+const CUSTOM_STATUS_OPTIONS = `
+  <option value="">Changer…</option>
+  <option value="pending">En attente</option>
+  <option value="reviewing">En cours d'étude</option>
+  <option value="quoted">Devis envoyé</option>
+  <option value="accepted">Accepté</option>
+  <option value="done">Terminé</option>`;
+
 async function loadCustomOrders() {
-  const status = document.getElementById("custom-status-filter").value;
+  const status   = document.getElementById("custom-status-filter").value;
+  const archived = document.getElementById("custom-archived-filter").checked;
   try {
-    const orders = await api("/api/admin/custom-orders" + (status ? `?status=${status}` : ""));
+    const params = new URLSearchParams();
+    if (status) params.set("status", status);
+    if (archived) params.set("archived", "1");
+    const qs = params.toString();
+    const orders = await api("/api/admin/custom-orders" + (qs ? `?${qs}` : ""));
     const tbody = document.getElementById("custom-orders-tbody");
     if (orders.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucune demande.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:rgba(23,20,15,0.35);padding:32px;">Aucune demande${archived ? " archivée" : ""}.</td></tr>`;
       return;
     }
     tbody.innerHTML = orders.map((c, i) => `
-      <tr style="--row-i:${i};">
+      <tr style="--row-i:${i};" data-custom-id="${c.id}">
+        <td>${c.image_url
+          ? `<img src="${c.image_url}" class="ref-thumb" alt="Référence">`
+          : `<span class="text-charcoal/25 text-xs">—</span>`}</td>
         <td class="font-medium text-sm">${c.full_name}</td>
-        <td class="text-sm">${c.email}</td>
-        <td class="text-sm">${c.phone || "—"}</td>
-        <td class="text-sm">${CAT_LABEL[c.category] || c.category}</td>
+        <td class="text-sm">${c.phone || "—"}<br><span class="text-charcoal/45 text-xs">${c.email}</span></td>
+        <td class="text-sm">${CUSTOM_PROJECT_LABEL[c.project_type] || c.project_type || "—"}</td>
+        <td class="text-sm">${CUSTOM_CATEGORY_LABEL[c.category] || c.category}</td>
+        <td class="text-sm">${CUSTOM_QUANTITY_LABEL[c.quantity] || c.quantity}</td>
         <td class="text-sm">${c.budget || "—"}</td>
         <td>${badge(c.status)}</td>
         <td class="text-xs text-charcoal/50">${fmtDate(c.created_at)}</td>
         <td>
-          <div style="display:flex;gap:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn-ghost btn-sm" onclick="openCustomOrder(${c.id})">Voir</button>
             <select class="field-input" style="padding:4px 8px;font-size:11px;width:auto;" onchange="updateCustomStatus(${c.id},this.value)">
-              <option value="">Changer…</option>
-              <option value="new">Nouveau</option>
-              <option value="processing">En cours</option>
-              <option value="done">Traité</option>
-              <option value="cancelled">Annulé</option>
+              ${CUSTOM_STATUS_OPTIONS}
             </select>
           </div>
         </td>
@@ -780,18 +827,33 @@ async function loadCustomOrders() {
 async function openCustomOrder(id) {
   try {
     const c = await api(`/api/admin/custom-orders/${id}`);
+    currentCustomOrderId = c.id;
     document.getElementById("modal-custom-content").innerHTML = `
       <div class="grid grid-cols-2 gap-x-6 gap-y-3 mb-5 text-sm">
         <div><p class="field-label">Client</p><p>${c.full_name}</p></div>
-        <div><p class="field-label">Email</p><p>${c.email}</p></div>
         <div><p class="field-label">Téléphone</p><p>${c.phone || "—"}</p></div>
-        <div><p class="field-label">Catégorie</p><p>${CAT_LABEL[c.category] || c.category}</p></div>
-        <div><p class="field-label">Quantité</p><p>${c.quantity}</p></div>
-        <div><p class="field-label">Budget</p><p>${c.budget || "—"}</p></div>
+        <div class="col-span-2"><p class="field-label">Email</p><p>${c.email}</p></div>
+        <div><p class="field-label">Type de projet</p><p>${CUSTOM_PROJECT_LABEL[c.project_type] || c.project_type || "—"}</p></div>
+        <div><p class="field-label">Catégorie</p><p>${CUSTOM_CATEGORY_LABEL[c.category] || c.category}</p></div>
+        <div><p class="field-label">Matière souhaitée</p><p>${CUSTOM_MATERIAL_LABEL[c.material] || c.material || "—"}</p></div>
+        <div><p class="field-label">Quantité estimée</p><p>${CUSTOM_QUANTITY_LABEL[c.quantity] || c.quantity}</p></div>
+        <div><p class="field-label">Budget estimé</p><p>${c.budget || "—"}</p></div>
+        <div><p class="field-label">Délai souhaité</p><p>${fmtDate(c.deadline) !== "—" ? fmtDate(c.deadline) : (c.deadline || "—")}</p></div>
         <div><p class="field-label">Statut</p>${badge(c.status)}</div>
-        <div><p class="field-label">Date</p><p>${fmtDate(c.created_at)}</p></div>
-        <div class="col-span-2"><p class="field-label">Description</p><p class="leading-relaxed">${c.description}</p></div>
+        <div><p class="field-label">Reçue le</p><p>${fmtDate(c.created_at)}</p></div>
+        <div class="col-span-2"><p class="field-label">Description &amp; dimensions</p><p class="leading-relaxed">${c.description}</p></div>
+        ${c.image_url ? `
+        <div class="col-span-2">
+          <p class="field-label">Fichier de référence</p>
+          <a href="${c.image_url}" target="_blank" rel="noopener">
+            <img src="${c.image_url}" alt="Référence client" style="max-width:220px;border-radius:8px;border:1px solid rgba(23,20,15,0.1);">
+          </a>
+        </div>` : ""}
       </div>`;
+
+    const archiveBtn = document.getElementById("modal-custom-archive-btn");
+    archiveBtn.textContent = c.archived ? "Désarchiver" : "Archiver";
+
     openModal("modal-custom");
   } catch (e) {
     toast("Erreur : " + e.message);
@@ -805,6 +867,37 @@ async function updateCustomStatus(id, status) {
     toast("Statut mis à jour.");
     loadCustomOrders();
   } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function archiveCustomOrder(id) {
+  if (!id) return;
+  try {
+    // On lit l'état actuel du bouton pour basculer archiver <-> désarchiver.
+    const btn = document.getElementById("modal-custom-archive-btn");
+    const archiving = btn.textContent.trim() === "Archiver";
+    const data = await api(`/api/admin/custom-orders/${id}/archive`, "PUT", { archived: archiving });
+    toast(data.message);
+    closeModal("modal-custom");
+    loadCustomOrders();
+  } catch (e) {
+    toast("Erreur : " + e.message);
+  }
+}
+
+async function deleteCustomOrder(id) {
+  if (!id) return;
+  if (!confirm("Supprimer définitivement cette demande sur-mesure ? Cette action est irréversible.")) return;
+  const row = document.querySelector(`tr[data-custom-id="${id}"]`);
+  try {
+    await fadeOutRow(row);
+    await api(`/api/admin/custom-orders/${id}`, "DELETE");
+    toast("Demande supprimée.");
+    closeModal("modal-custom");
+    loadCustomOrders();
+  } catch (e) {
+    if (row) row.classList.remove("row-removing");
     toast("Erreur : " + e.message);
   }
 }

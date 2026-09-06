@@ -313,66 +313,133 @@
 <!-- ============================================================ -->
 <!-- COMMANDE SUR MESURE                                           -->
 <!-- ============================================================ -->
-<section id="custom" class="bg-charcoal text-ivory">
-  <div class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-14">
-    <div class="lg:col-span-5 reveal-onscroll">
-      <p class="eyebrow !text-stone mb-4">Sur-mesure</p>
-      <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Décrivez-le.<br>Nous le fabriquons.</h2>
-      <p class="text-[15px] leading-relaxed text-ivory/70 mb-8">D'une simple série de cadeaux d'entreprise à une malle de voyage unique,
+<section id="custom" class="custom-premium text-ivory">
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 py-28">
+
+    <!-- Badge + intro -->
+    <div class="text-center mb-16 reveal-onscroll">
+      <span class="custom-badge mb-6">✦ Service sur-mesure &amp; B2B</span>
+      <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-5">Décrivez-le.<br>Nous le fabriquons.</h2>
+      <p class="text-[15px] leading-relaxed text-ivory/65 max-w-2xl mx-auto">D'une simple série de cadeaux d'entreprise à une malle de voyage unique,
         nos patronnier(e)s transforment un cahier des charges, un croquis, ou
         même une idée approximative, en un échantillon prêt pour la production
         en deux à trois semaines.</p>
-
-      <ul class="space-y-4 text-sm text-ivory/75">
-        <li class="flex gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 100 100"><use href="#icon-custom"/></svg>Matière, quincaillerie et doublure choisies avec vous</li>
-        <li class="flex gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 100 100"><use href="#icon-custom"/></svg>Échantillonnage, essayage et retouches inclus</li>
-        <li class="flex gap-3"><svg class="w-5 h-5 shrink-0 mt-0.5" viewBox="0 0 100 100"><use href="#icon-custom"/></svg>Petites séries dès 1 pièce ou production de 500+</li>
-      </ul>
     </div>
 
-    <div class="lg:col-span-6 lg:col-start-7 reveal-onscroll">
-      <form id="custom-order-form" class="grid sm:grid-cols-2 gap-5" novalidate>
-        <div class="sm:col-span-1">
-          <label class="field-label-dark">Nom complet *</label>
-          <input required name="full_name" type="text" class="field-input-dark" placeholder="Votre nom">
+    <!-- Arguments clés en cartes -->
+    <div class="grid sm:grid-cols-3 gap-5 mb-16 reveal-onscroll">
+      <div class="custom-feature-card">
+        <div class="icon-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z"/><path d="M12 12l8-4.5"/><path d="M12 12v8"/><path d="M12 12L4 7.5"/></svg>
         </div>
-        <div class="sm:col-span-1">
-          <label class="field-label-dark">Email *</label>
-          <input required name="email" type="email" class="field-input-dark" placeholder="vous@email.com">
+        <h4>Conception 3D &amp; croquis</h4>
+        <p>Rendus et patrons réalisés avec vous avant toute production, pour valider forme et proportions.</p>
+      </div>
+      <div class="custom-feature-card">
+        <div class="icon-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
         </div>
-        <div class="sm:col-span-1">
-          <label class="field-label-dark">Téléphone</label>
-          <input name="phone" type="tel" class="field-input-dark" placeholder="Facultatif">
+        <h4>Échantillonnage rapide</h4>
+        <p>Premier prototype sous 5 à 10 jours ouvrés, retouches incluses jusqu'à validation.</p>
+      </div>
+      <div class="custom-feature-card">
+        <div class="icon-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05"/><path d="M12 22.08V12"/></svg>
         </div>
-        <div class="sm:col-span-1">
-          <label class="field-label-dark">Catégorie *</label>
-          <select required name="category" class="field-input-dark">
-            <option value="">Choisir</option>
-            <option value="backpacks">Sac à dos</option>
-            <option value="handbags">Sac à main</option>
-            <option value="totes">Cabas</option>
-            <option value="travel">Sac de voyage</option>
-            <option value="other">Autre / commande mixte</option>
-          </select>
-        </div>
-        <div class="sm:col-span-1">
-          <label class="field-label-dark">Quantité</label>
-          <input name="quantity" type="number" min="1" value="1" class="field-input-dark">
-        </div>
-        <div class="sm:col-span-1">
-          <label class="field-label-dark">Budget indicatif</label>
-          <input name="budget" type="text" class="field-input-dark" placeholder="ex. 15 000–25 000 DA / pièce">
-        </div>
-        <div class="sm:col-span-2">
-          <label class="field-label-dark">Parlez-nous de la pièce *</label>
-          <textarea required name="description" rows="4" class="field-input-dark" placeholder="Matières, dimensions, inspiration, délais…"></textarea>
-        </div>
-        <div class="sm:col-span-2 flex items-center gap-4 pt-2">
-          <button type="submit" class="btn-primary-inverse">Envoyer la demande</button>
-          <span id="custom-order-status" class="text-sm text-stone"></span>
-        </div>
-      </form>
+        <h4>Vente en gros &amp; pièces uniques</h4>
+        <p>Petites séries dès 1 pièce ou production B2B de 500+, avec tarifs dégressifs à la quantité.</p>
+      </div>
     </div>
+
+    <!-- Formulaire -->
+    <div class="max-w-4xl mx-auto reveal-onscroll">
+      <div class="custom-form-card">
+        <p class="eyebrow !text-stone mb-2 text-center">Formulaire de demande</p>
+        <h3 class="font-display text-2xl sm:text-3xl text-center mb-8">Parlez-nous de votre projet</h3>
+
+        <form id="custom-order-form" class="grid sm:grid-cols-2 gap-5" novalidate enctype="multipart/form-data">
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Nom complet *</label>
+            <input required name="full_name" type="text" class="field-input-dark" placeholder="Votre nom">
+          </div>
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Téléphone *</label>
+            <input required name="phone" type="tel" class="field-input-dark" placeholder="0X XX XX XX XX">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="field-label-dark">Email *</label>
+            <input required name="email" type="email" class="field-input-dark" placeholder="vous@email.com">
+          </div>
+
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Type de projet / usage *</label>
+            <select required name="project_type" class="field-input-dark">
+              <option value="">Choisir</option>
+              <option value="b2b-gift">Cadeau d'entreprise / B2B</option>
+              <option value="custom-line">Ligne de sacs personnalisée</option>
+              <option value="unique-piece">Pièce unique / malle de voyage</option>
+              <option value="other">Autre</option>
+            </select>
+          </div>
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Catégorie de produit *</label>
+            <select required name="category" class="field-input-dark">
+              <option value="">Choisir</option>
+              <option value="handbag">Sac à main</option>
+              <option value="travel-trunk">Sac de voyage / malle</option>
+              <option value="small-leather-goods">Petite maroquinerie</option>
+              <option value="custom-accessory">Accessoire sur-mesure</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Type de matière souhaitée</label>
+            <select name="material" class="field-input-dark">
+              <option value="">Choisir (facultatif)</option>
+              <option value="leather">Cuir véritable</option>
+              <option value="faux-leather">Skaï / simili cuir</option>
+              <option value="canvas">Toile / tissu</option>
+              <option value="advise-me">Conseillez-moi</option>
+            </select>
+          </div>
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Quantité estimée *</label>
+            <select required name="quantity" class="field-input-dark">
+              <option value="">Choisir</option>
+              <option value="1-10">1 à 10 pièces</option>
+              <option value="10-50">10 à 50 pièces</option>
+              <option value="50-200">50 à 200 pièces</option>
+              <option value="200+">200 pièces et plus</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Budget estimé (DA)</label>
+            <input name="budget" type="text" class="field-input-dark" placeholder="ex. 15 000–25 000 DA / pièce">
+          </div>
+          <div class="sm:col-span-1">
+            <label class="field-label-dark">Délai souhaité</label>
+            <input name="deadline" type="date" class="field-input-dark">
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="field-label-dark">Description détaillée &amp; dimensions *</label>
+            <textarea required name="description" rows="4" class="field-input-dark" placeholder="Ex. Sac cabine 45x35x20cm, cuir noir grainé, poignées renforcées, logo brodé sur la poche avant, 30 unités pour un lancement en octobre…"></textarea>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="field-label-dark">Croquis, logo ou photo de référence (facultatif)</label>
+            <input name="image" type="file" accept=".png,.jpg,.jpeg,.webp,.gif" class="field-file-dark">
+          </div>
+
+          <div class="sm:col-span-2 flex items-center gap-4 pt-2">
+            <button type="submit" class="btn-primary-inverse">Envoyer la demande</button>
+            <span id="custom-order-status" class="text-sm text-stone"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+
   </div>
 </section>
 

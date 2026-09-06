@@ -169,13 +169,18 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE TABLE IF NOT EXISTS custom_orders (
     id            SERIAL PRIMARY KEY,
     full_name     TEXT NOT NULL,
+    phone         TEXT NOT NULL,
     email         TEXT NOT NULL,
-    phone         TEXT,
+    project_type  TEXT NOT NULL DEFAULT '',
     category      TEXT NOT NULL,
-    quantity      INTEGER NOT NULL DEFAULT 1,
+    material      TEXT,
+    quantity      TEXT NOT NULL DEFAULT '1',
     budget        TEXT,
+    deadline      TEXT,
     description   TEXT NOT NULL,
-    status        TEXT NOT NULL DEFAULT 'new',
+    image_url     TEXT,
+    status        TEXT NOT NULL DEFAULT 'pending',
+    archived      BOOLEAN NOT NULL DEFAULT FALSE,
     created_at    TEXT NOT NULL
 );
 
@@ -321,6 +326,47 @@ def init_db():
                     cur.execute(
                         "ALTER TABLE products ADD COLUMN color_images TEXT NOT NULL DEFAULT '{}'"
                     )
+
+                # Migration douce : nouveaux champs du formulaire "Sur-mesure"
+                # (bases déjà déployées avant l'enrichissement du formulaire).
+                new_custom_columns = {
+                    "project_type": "TEXT NOT NULL DEFAULT ''",
+                    "material":     "TEXT",
+                    "deadline":     "TEXT",
+                    "image_url":    "TEXT",
+                    "archived":     "BOOLEAN NOT NULL DEFAULT FALSE",
+                }
+                for col, ddl in new_custom_columns.items():
+                    cur.execute("""
+                        SELECT column_name FROM information_schema.columns
+                        WHERE table_name='custom_orders' AND column_name=%s
+                    """, (col,))
+                    if not cur.fetchone():
+                        cur.execute(f"ALTER TABLE custom_orders ADD COLUMN {col} {ddl}")
+
+                # `quantity` passe d'INTEGER (ancien schéma) à TEXT (tranches
+                # "1-10", "10-50", ...). La conversion est idempotente : elle
+                # ne fait rien si la colonne est déjà en TEXT.
+                cur.execute("""
+                    SELECT data_type FROM information_schema.columns
+                    WHERE table_name='custom_orders' AND column_name='quantity'
+                """)
+                qtype = cur.fetchone()
+                if qtype and qtype["data_type"] != "text":
+                    cur.execute(
+                        "ALTER TABLE custom_orders ALTER COLUMN quantity TYPE TEXT USING quantity::TEXT"
+                    )
+
+                # `phone` devient obligatoire pour recontacter le client ;
+                # les lignes existantes sans téléphone reçoivent un espace
+                # réservé plutôt que de bloquer la migration.
+                cur.execute(
+                    "UPDATE custom_orders SET phone = '—' WHERE phone IS NULL OR phone = ''"
+                )
+                cur.execute(
+                    "ALTER TABLE custom_orders ALTER COLUMN phone SET NOT NULL"
+                )
+
                 seed_if_empty(cur)
     finally:
         conn.close()
@@ -438,28 +484,83 @@ def api_products_featured():
 
 # ── API — Commandes sur mesure ───────────────────────────────────────────────
 
+CUSTOM_PROJECT_TYPES = {"b2b-gift", "custom-line", "unique-piece", "other"}
+CUSTOM_CATEGORIES    = {"handbag", "travel-trunk", "small-leather-goods", "custom-accessory"}
+CUSTOM_MATERIALS     = {"leather", "faux-leather", "canvas", "advise-me"}
+CUSTOM_QUANTITIES    = {"1-10", "10-50", "50-200", "200+"}
+
+
 @app.route("/api/custom-order", methods=["POST"])
 def api_custom_order():
-    data     = request.get_json(silent=True) or {}
-    required = ["full_name", "email", "category", "description"]
-    missing  = [f for f in required if not str(data.get(f, "")).strip()]
+    # Le formulaire envoie du multipart/form-data (et non du JSON) afin de
+    # pouvoir joindre un fichier de référence (croquis, logo, photo).
+    data = request.form
+
+    required = {
+        "full_name":    "Nom complet",
+        "phone":        "Téléphone",
+        "email":        "Email",
+        "project_type": "Type de projet",
+        "category":     "Catégorie de produit",
+        "quantity":     "Quantité estimée",
+        "description":  "Description",
+    }
+    missing = [label for field, label in required.items() if not data.get(field, "").strip()]
     if missing:
         return jsonify({"error": f"Champ(s) requis manquant(s) : {', '.join(missing)}"}), 400
+
+    project_type = data["project_type"].strip()
+    if project_type not in CUSTOM_PROJECT_TYPES:
+        return jsonify({"error": "Type de projet invalide."}), 400
+
+    category = data["category"].strip()
+    if category not in CUSTOM_CATEGORIES:
+        return jsonify({"error": "Catégorie de produit invalide."}), 400
+
+    quantity = data["quantity"].strip()
+    if quantity not in CUSTOM_QUANTITIES:
+        return jsonify({"error": "Quantité estimée invalide."}), 400
+
+    material = data.get("material", "").strip()
+    if material and material not in CUSTOM_MATERIALS:
+        material = ""  # valeur inattendue : ignorée plutôt que de bloquer l'envoi
+
+    # ── Fichier de référence (croquis / logo / photo) — optionnel ──────────
+    image_url = None
+    f = request.files.get("image")
+    if f and f.filename:
+        original = secure_filename(f.filename)
+        ext = original.rsplit(".", 1)[-1].lower() if "." in original else ""
+        if ext not in ALLOWED_IMAGE_EXT:
+            return jsonify({
+                "error": "Format de fichier non pris en charge. Utilisez JPG, PNG, WEBP ou GIF."
+            }), 400
+        fname = f"custom-orders/{uuid.uuid4().hex}.{ext}"
+        mime  = f"image/{ext if ext != 'jpg' else 'jpeg'}"
+        supabase.storage.from_(SUPABASE_BUCKET).upload(
+            fname, f.read(), {"content-type": mime, "upsert": "true"},
+        )
+        image_url = supabase.storage.from_(SUPABASE_BUCKET).get_public_url(fname)
 
     db = get_db()
     with db.cursor() as cur:
         cur.execute(
             """INSERT INTO custom_orders
-               (full_name, email, phone, category, quantity, budget, description, created_at)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
+               (full_name, phone, email, project_type, category, material,
+                quantity, budget, deadline, description, image_url, status, created_at)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,'pending',%s)""",
             (
                 data["full_name"].strip(),
+                data["phone"].strip(),
                 data["email"].strip(),
-                str(data.get("phone", "")).strip(),
-                data["category"].strip(),
-                int(data.get("quantity", 1) or 1),
-                str(data.get("budget", "")).strip(),
+                project_type,
+                category,
+                material or None,
+                quantity,
+                data.get("budget", "").strip() or None,
+                data.get("deadline", "").strip() or None,
                 data["description"].strip(),
+                image_url,
                 datetime.utcnow().isoformat(),
             ),
         )
@@ -1091,13 +1192,15 @@ def admin_update_order_status(order_id):
 @app.route("/api/admin/custom-orders")
 @admin_required
 def admin_list_custom_orders():
-    db     = get_db()
-    status = request.args.get("status", "").strip()
-    limit  = request.args.get("limit", type=int)
-    query  = "SELECT * FROM custom_orders"
-    params = []
+    db       = get_db()
+    status   = request.args.get("status", "").strip()
+    limit    = request.args.get("limit", type=int)
+    archived = request.args.get("archived", "").strip() == "1"
+
+    query  = "SELECT * FROM custom_orders WHERE archived = %s"
+    params = [archived]
     if status:
-        query += " WHERE status = %s"
+        query += " AND status = %s"
         params.append(status)
     query += " ORDER BY created_at DESC"
     if limit:
@@ -1121,21 +1224,67 @@ def admin_get_custom_order(order_id):
     return jsonify(dict(row))
 
 
+CUSTOM_ORDER_STATUSES = {"pending", "reviewing", "quoted", "accepted", "done"}
+
+
 @app.route("/api/admin/custom-orders/<int:order_id>/status", methods=["PUT"])
 @admin_required
 def admin_update_custom_status(order_id):
     data   = request.get_json(silent=True) or {}
     status = str(data.get("status", "")).strip()
-    valid  = {"new", "processing", "done", "cancelled"}
-    if status not in valid:
+    if status not in CUSTOM_ORDER_STATUSES:
         return jsonify({"error": "Statut invalide."}), 400
     db = get_db()
     with db.cursor() as cur:
         cur.execute(
             "UPDATE custom_orders SET status = %s WHERE id = %s", (status, order_id)
         )
+        if cur.rowcount == 0:
+            return jsonify({"error": "Demande introuvable."}), 404
     db.commit()
     return jsonify({"message": "Statut mis à jour."})
+
+
+@app.route("/api/admin/custom-orders/<int:order_id>/archive", methods=["PUT"])
+@admin_required
+def admin_archive_custom_order(order_id):
+    """Archive ou désarchive une demande (n'apparaît plus dans la liste
+    par défaut, mais reste conservée en base — contrairement à la suppression)."""
+    data     = request.get_json(silent=True) or {}
+    archived = bool(data.get("archived", True))
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute(
+            "UPDATE custom_orders SET archived = %s WHERE id = %s", (archived, order_id)
+        )
+        if cur.rowcount == 0:
+            return jsonify({"error": "Demande introuvable."}), 404
+    db.commit()
+    msg = "Demande archivée." if archived else "Demande restaurée."
+    return jsonify({"message": msg, "archived": archived})
+
+
+@app.route("/api/admin/custom-orders/<int:order_id>", methods=["DELETE"])
+@admin_required
+def admin_delete_custom_order(order_id):
+    """Supprime définitivement la demande et son éventuel fichier de référence."""
+    db = get_db()
+    with db.cursor() as cur:
+        cur.execute("SELECT image_url FROM custom_orders WHERE id = %s", (order_id,))
+        row = cur.fetchone()
+        if not row:
+            return jsonify({"error": "Demande introuvable."}), 404
+        cur.execute("DELETE FROM custom_orders WHERE id = %s", (order_id,))
+    db.commit()
+
+    if row["image_url"]:
+        storage_key = row["image_url"].split("/")[-1]
+        try:
+            supabase.storage.from_(SUPABASE_BUCKET).remove([storage_key])
+        except Exception:
+            pass
+
+    return jsonify({"message": "Demande supprimée."})
 
 
 # ----- Messages (Admin) -----
