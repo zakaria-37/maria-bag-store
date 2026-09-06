@@ -66,13 +66,27 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 app = Flask(__name__)
 
 # SECRET_KEY obligatoire pour les sessions Flask (cookies signés).
-# Si absent en production, on lève une erreur explicite au démarrage.
+# En production (Render), on exige une clé définie explicitement.
+# En local (pas de RENDER=true), on génère une clé temporaire si absente,
+# pour ne pas bloquer le développement — mais elle change à chaque redémarrage,
+# donc les sessions ne survivent pas entre deux lancements en local.
+import secrets
+
+IS_PRODUCTION = os.getenv("RENDER") == "true"
+
 _secret = os.getenv("SECRET_KEY")
 if not _secret:
-    raise RuntimeError(
-        "La variable d'environnement SECRET_KEY est absente. "
-        "Définissez-la dans votre fichier .env ou dans le dashboard Render."
-    )
+    if IS_PRODUCTION:
+        raise RuntimeError(
+            "La variable d'environnement SECRET_KEY est absente. "
+            "Définissez-la dans le dashboard Render (Environment)."
+        )
+    else:
+        _secret = secrets.token_hex(32)
+        print(
+            "⚠️  SECRET_KEY absente : clé temporaire générée pour le développement local. "
+            "Ajoutez SECRET_KEY à votre .env pour des sessions persistantes."
+        )
 app.secret_key = _secret
 
 app.config["JSON_SORT_KEYS"]       = False
