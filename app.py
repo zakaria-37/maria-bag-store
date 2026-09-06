@@ -758,10 +758,11 @@ def db_unavailable(e):
 
 @app.route("/admin/login", methods=["GET"])
 def admin_login_page():
-    """Page de connexion admin (renvoie index.html — le SPA gère la vue)."""
+    """Page de connexion admin : sert admin.html, qui affiche l'écran de
+    connexion tant que la session n'est pas authentifiée (voir admin.js)."""
     if session.get("admin_logged_in"):
         return redirect(url_for("admin_page"))
-    return render_template("index.html")
+    return render_template("admin.html")
 
 
 @app.route("/api/admin/login", methods=["POST"])

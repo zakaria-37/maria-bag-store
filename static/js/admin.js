@@ -65,27 +65,71 @@ function updateColorHiddenInput() {
 }
 
 /* ------------------------------------------------------------------
-   Auth (mot de passe côté client — simple protection de base)
+   Auth — appels réels au backend (session Flask + mot de passe hashé)
    ------------------------------------------------------------------ */
-const ADMIN_PASSWORD = "admin123";
-
-function doLogin() {
+async function doLogin() {
   const pw = document.getElementById("login-pw").value;
-  if (pw === ADMIN_PASSWORD) {
+  const btn = document.querySelector('#login-screen button[onclick="doLogin()"]');
+  const btnText = document.getElementById("login-btn-text");
+  const errEl = document.getElementById("login-err");
+  errEl.classList.add("hidden");
+
+  if (!pw) return;
+
+  btn.disabled = true;
+  const originalText = btnText.textContent;
+  btnText.textContent = "Connexion…";
+
+  try {
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: pw }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      errEl.textContent = data.error || "Mot de passe incorrect.";
+      errEl.classList.remove("hidden");
+      return;
+    }
     document.getElementById("login-screen").style.display = "none";
     document.getElementById("app-shell").style.display = "flex";
+    document.getElementById("login-pw").value = "";
     loadDashboard();
-  } else {
-    document.getElementById("login-err").classList.remove("hidden");
+  } catch (e) {
+    errEl.textContent = "Impossible de contacter le serveur.";
+    errEl.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = originalText;
   }
 }
 
-function logout() {
-  document.getElementById("app-shell").style.display = "none";
-  document.getElementById("login-screen").style.display = "flex";
-  document.getElementById("login-pw").value = "";
-  document.getElementById("login-err").classList.add("hidden");
+async function logout() {
+  try {
+    await fetch("/api/admin/logout", { method: "POST" });
+  } catch (e) {
+    // Même en cas d'échec réseau, on renvoie vers l'écran de connexion.
+  }
+  window.location.href = "/admin/login";
 }
+
+/** Vérifie la session côté serveur au chargement de la page (l'écran de
+ *  connexion est visible par défaut en CSS ; on ne montre le tableau de
+ *  bord que si une session admin valide existe réellement). */
+async function checkAdminSession() {
+  try {
+    const res = await fetch("/api/admin/me");
+    if (res.ok) {
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("app-shell").style.display = "flex";
+      loadDashboard();
+    }
+  } catch (e) {
+    // Pas de session / serveur injoignable → l'écran de connexion reste affiché.
+  }
+}
+document.addEventListener("DOMContentLoaded", checkAdminSession);
 
 /* ------------------------------------------------------------------
    Sidebar mobile (menu hamburger)

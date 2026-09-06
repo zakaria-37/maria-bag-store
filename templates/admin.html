@@ -255,10 +255,11 @@
                style="background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12);color:#F6F3EC;"
                onkeydown="if(event.key==='Enter')doLogin()">
       </div>
-      <button class="btn-primary w-full justify-center" onclick="doLogin()">Accéder au panneau</button>
+      <button class="btn-primary w-full justify-center" onclick="doLogin()">
+        <span id="login-btn-text">Accéder au panneau</span>
+      </button>
       <p id="login-err" class="text-red-400 text-xs mt-3 text-center hidden">Mot de passe incorrect.</p>
     </div>
-    <p class="text-center text-ivory/20 text-xs mt-6">Mot de passe par défaut : <span class="text-ivory/40">admin123</span></p>
   </div>
 </div>
 
