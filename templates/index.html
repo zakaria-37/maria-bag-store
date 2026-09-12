@@ -151,23 +151,11 @@
       </div>
     </div>
 
-    <div class="lg:col-span-5 flex justify-center lg:justify-end reveal" style="animation-delay:.15s">
-      <div class="seal-wrap">
-        <svg viewBox="0 0 240 240" class="seal-spin w-56 h-56 sm:w-72 sm:h-72">
-          <defs>
-            <path id="sealCircleTop" d="M 20,120 A 100,100 0 0 1 220,120"/>
-            <path id="sealCircleBottom" d="M 220,124 A 100,100 0 0 1 20,124"/>
-          </defs>
-          <circle cx="120" cy="120" r="118" fill="none" stroke="currentColor" stroke-width="0.75" opacity="0.35"/>
-          <text font-family="Jost" font-size="12.5" letter-spacing="4" fill="currentColor">
-            <textPath href="#sealCircleTop" startOffset="50%" text-anchor="middle">VENTE CABAS VALISES &amp; SACS</textPath>
-          </text>
-          <text font-family="Jost" font-size="12.5" letter-spacing="4" fill="currentColor">
-            <textPath href="#sealCircleBottom" startOffset="50%" text-anchor="middle">ATELIER · MAISON FONDÉE</textPath>
-          </text>
-        </svg>
-        <div class="seal-center font-display text-6xl sm:text-7xl">M</div>
+    <div class="lg:col-span-5 flex flex-col items-center lg:items-end reveal" style="animation-delay:.15s">
+      <div id="logo3d-container" class="logo3d-container">
+        <canvas id="logo3d-canvas"></canvas>
       </div>
+      <p class="logo3d-brand font-display">maria bag</p>
     </div>
   </div>
 
@@ -672,6 +660,8 @@
   </svg>
 </a>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="{{ url_for('static', filename='js/logo3d.js') }}"></script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

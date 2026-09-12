@@ -90,13 +90,65 @@ body { font-feature-settings: "kern" 1; }
   100% { top: 100%; }
 }
 
-/* Circular monogram seal */
+/* Circular monogram seal (conservé pour compatibilité, non utilisé dans le Hero) */
 .seal-wrap { position: relative; display:flex; align-items:center; justify-content:center; color: var(--charcoal); }
 .seal-spin { animation: sealRotate 40s linear infinite; }
 @keyframes sealRotate { to { transform: rotate(360deg); } }
 .seal-center {
   position: absolute;
   font-weight: 500;
+}
+
+/* ============================================================
+   LOGO 3D — icône infini/boucle en Three.js + typographie
+   ============================================================ */
+.logo3d-container {
+  width: min(28vw, 360px);
+  height: min(28vw, 360px);
+  max-width: 360px;
+  max-height: 360px;
+  min-width: 220px;
+  min-height: 220px;
+  position: relative;
+}
+
+.logo3d-container canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.logo3d-brand {
+  margin-top: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+  text-transform: lowercase;
+  font-size: clamp(1.25rem, 2.2vw, 1.85rem);
+  color: var(--charcoal);
+  opacity: 0.92;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .logo3d-container {
+    width: 62vw;
+    height: 62vw;
+    min-width: 200px;
+    min-height: 200px;
+    max-width: 300px;
+    max-height: 300px;
+    margin: 0 auto;
+  }
+  .logo3d-brand {
+    letter-spacing: 0.22em;
+    font-size: clamp(1.1rem, 5.5vw, 1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo3d-container canvas { animation: none !important; }
 }
 
 /* Marquee */
