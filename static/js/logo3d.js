@@ -102,10 +102,36 @@
     scene.add(spot);
   }
 
+  // Courbe paramétrique de la lemniscate de Bernoulli : c'est le tracé
+  // mathématique exact du symbole infini "∞" en un seul trait continu
+  // qui se croise en son centre — fidèle au logo Maria Bag (et non un
+  // nœud/chaîne comme un TorusKnot générique).
+  class InfinityCurve extends THREE.Curve {
+    constructor(scale) {
+      super();
+      this.scale = scale;
+    }
+    getPoint(t, target) {
+      target = target || new THREE.Vector3();
+      const angle = t * Math.PI * 2;
+      const sin = Math.sin(angle);
+      const cos = Math.cos(angle);
+      const denom = 1 + sin * sin;
+      const x = (this.scale * cos) / denom;
+      const y = (this.scale * sin * cos) / denom;
+      return target.set(x, y, 0);
+    }
+  }
+
   function createLogoMesh() {
-    // TorusKnot (p=2, q=3) : forme proche du symbole infini / boucle
-    // à double anneau du logo Maria Bag.
-    const geometry = new THREE.TorusKnotGeometry(1.8, 0.42, 220, 32, 2, 3);
+    const curve = new InfinityCurve(2.3);
+    const geometry = new THREE.TubeGeometry(
+      curve,
+      320,  // tubularSegments (lissé de la courbe)
+      0.42, // radius (épaisseur du trait, proche du logo)
+      28,   // radialSegments (rondeur de la section)
+      true  // closed (la boucle se referme parfaitement)
+    );
 
     const material = new THREE.MeshPhysicalMaterial({
       color: 0xd4af7a,
@@ -118,7 +144,6 @@
     });
 
     logoMesh = new THREE.Mesh(geometry, material);
-    logoMesh.rotation.x = Math.PI * 0.5;
     scene.add(logoMesh);
 
     const envTexture = generateStudioEnvironment();
@@ -170,18 +195,25 @@
     mouseY = (touch.clientY / window.innerHeight) * 2 - 1;
   }
 
+  let autoRotationY = 0;
+  let targetTiltX = 0, targetTiltZ = 0;
+
   function animate() {
     frameId = requestAnimationFrame(animate);
 
+    // Rotation continue façon "plateau tournant" : révèle le volume du
+    // tube tout en gardant le symbole ∞ reconnaissable de face.
     if (!reduceMotion) {
-      logoMesh.rotation.z += params.autoRotateSpeed;
+      autoRotationY += params.autoRotateSpeed;
     }
 
-    targetRotationY += (mouseX * params.tiltStrength - targetRotationY) * 0.05;
-    targetRotationX += (mouseY * params.tiltStrength - targetRotationX) * 0.05;
+    // Inclinaison/parallaxe subtile qui suit la souris
+    targetTiltX += (mouseY * params.tiltStrength - targetTiltX) * 0.05;
+    targetTiltZ += (-mouseX * params.tiltStrength * 0.5 - targetTiltZ) * 0.05;
 
-    logoMesh.rotation.y = targetRotationY;
-    logoMesh.rotation.x = Math.PI * 0.5 + targetRotationX * 0.5;
+    logoMesh.rotation.y = autoRotationY;
+    logoMesh.rotation.x = targetTiltX * 0.4;
+    logoMesh.rotation.z = targetTiltZ * 0.3;
 
     renderer.render(scene, camera);
   }
