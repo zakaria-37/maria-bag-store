@@ -3,12 +3,12 @@
    ===================================================================== */
 
 :root {
-  --ivory: #F6F3EC;
-  --paper: #FBFAF8;
-  --charcoal: #17140F;
-  --leather: #8B6A45;
-  --brass: #A9793E;
-  --stone: #CFC3AC;
+  --ivory: #FFFFFF;
+  --paper: #FAFAFA;
+  --charcoal: #0D0D0D;
+  --leather: #000000;
+  --brass: #2A2A2A;
+  --stone: #C7C7C7;
   --ease-smooth: cubic-bezier(.19,1,.22,1);
   --ease-out-back: cubic-bezier(.34,1.56,.64,1);
 }
@@ -57,8 +57,8 @@ body { font-feature-settings: "kern" 1; }
 /* ---------------------------------------------------------------- */
 .hero-texture {
   background:
-    radial-gradient(60% 50% at 15% 20%, rgba(139,106,69,0.10), transparent 60%),
-    radial-gradient(50% 40% at 90% 10%, rgba(169,121,62,0.08), transparent 60%);
+    radial-gradient(60% 50% at 15% 20%, rgba(0,0,0,0.06), transparent 60%),
+    radial-gradient(50% 40% at 90% 10%, rgba(0,0,0,0.05), transparent 60%);
 }
 
 .eyebrow {
@@ -100,55 +100,52 @@ body { font-feature-settings: "kern" 1; }
 }
 
 /* ============================================================
-   LOGO 3D — icône infini/boucle en Three.js + typographie
+   LOGO standard — image statique animée (remplace le logo 3D)
    ============================================================ */
-.logo3d-container {
-  width: min(28vw, 360px);
-  height: min(28vw, 360px);
-  max-width: 360px;
-  max-height: 360px;
-  min-width: 220px;
-  min-height: 220px;
-  position: relative;
+.brand-logo-container {
+  width: min(24vw, 320px);
+  max-width: 320px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.logo3d-container canvas {
+.brand-logo-animated {
+  width: 100%;
+  height: auto;
   display: block;
-  width: 100% !important;
-  height: 100% !important;
-  cursor: grab;
-  touch-action: pan-y;
+  animation: logoFadeIn 1.1s var(--ease-smooth) both,
+             logoFloat 5s ease-in-out 1.1s infinite;
+  transition: transform .45s var(--ease-smooth);
+  will-change: transform;
 }
 
-.logo3d-brand {
-  margin-top: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.28em;
-  text-transform: lowercase;
-  font-size: clamp(1.25rem, 2.2vw, 1.85rem);
-  color: var(--charcoal);
-  opacity: 0.92;
-  text-align: center;
+.brand-logo-container:hover .brand-logo-animated {
+  transform: scale(1.04);
+}
+
+@keyframes logoFadeIn {
+  from { opacity: 0; transform: translateY(14px) scale(.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes logoFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
 }
 
 @media (max-width: 768px) {
-  .logo3d-container {
-    width: 62vw;
-    height: 62vw;
-    min-width: 200px;
-    min-height: 200px;
-    max-width: 300px;
-    max-height: 300px;
+  .brand-logo-container {
+    width: 52vw;
+    min-width: 180px;
+    max-width: 260px;
     margin: 0 auto;
-  }
-  .logo3d-brand {
-    letter-spacing: 0.22em;
-    font-size: clamp(1.1rem, 5.5vw, 1.5rem);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .logo3d-container canvas { animation: none !important; }
+  .brand-logo-animated { animation: logoFadeIn .01s both; }
 }
 
 /* Marquee */
@@ -263,7 +260,7 @@ body { font-feature-settings: "kern" 1; }
 }
 
 .btn-primary:hover {
-  background: #2b261e;
+  background: #181818;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(23, 20, 15, 0.18);
 }
@@ -469,9 +466,9 @@ body { font-feature-settings: "kern" 1; }
 
 .maison-visual__texture {
   background:
-    radial-gradient(120% 90% at 15% -10%, rgba(169,121,62,0.22), transparent 55%),
-    radial-gradient(100% 90% at 105% 110%, rgba(139,106,69,0.18), transparent 60%),
-    linear-gradient(160deg, #1c1811 0%, #17140F 55%, #0f0d09 100%);
+    radial-gradient(120% 90% at 15% -10%, rgba(255,255,255,0.22), transparent 55%),
+    radial-gradient(100% 90% at 105% 110%, rgba(255,255,255,0.18), transparent 60%),
+    linear-gradient(160deg, #1A1A1A 0%, #0D0D0D 55%, #0A0A0A 100%);
   transform: scale(1);
   transition: transform 1.1s var(--ease-smooth);
 }
@@ -503,7 +500,7 @@ body { font-feature-settings: "kern" 1; }
   stroke-width: 1;
 }
 .maison-visual__ring--inner {
-  stroke: rgba(169,121,62,0.4);
+  stroke: rgba(255,255,255,0.4);
   stroke-dasharray: 1.5 5.5;
 }
 .maison-visual__letter {
@@ -798,7 +795,7 @@ body { font-feature-settings: "kern" 1; }
   animation: stockPulse 2s ease-in-out infinite;
 }
 .stock-indicator--on-order .stock-dot {
-  background: #C9A24E;
+  background: #0D0D0D;
   animation: none;
 }
 @keyframes stockPulse {
@@ -870,7 +867,7 @@ body { font-feature-settings: "kern" 1; }
   transition: border-color .2s ease, background .2s ease;
   font-family: 'Jost', sans-serif;
 }
-.field-file-dark:hover { border-color: rgba(169,121,62,0.6); background: rgba(246,243,236,0.06); }
+.field-file-dark:hover { border-color: rgba(255,255,255,0.6); background: rgba(246,243,236,0.06); }
 .field-file-dark::file-selector-button {
   background: var(--ivory);
   color: var(--charcoal);
@@ -894,11 +891,11 @@ body { font-feature-settings: "kern" 1; }
 .custom-premium {
   position: relative;
   background:
-    radial-gradient(120% 140% at 0% 0%, rgba(169,121,62,0.14), transparent 55%),
-    radial-gradient(100% 120% at 100% 100%, rgba(169,121,62,0.08), transparent 60%),
+    radial-gradient(120% 140% at 0% 0%, rgba(255,255,255,0.14), transparent 55%),
+    radial-gradient(100% 120% at 100% 100%, rgba(255,255,255,0.08), transparent 60%),
     var(--charcoal);
-  border-top: 1px solid rgba(169,121,62,0.35);
-  border-bottom: 1px solid rgba(169,121,62,0.35);
+  border-top: 1px solid rgba(255,255,255,0.35);
+  border-bottom: 1px solid rgba(255,255,255,0.35);
   overflow: hidden;
 }
 /* Filet doré animé en haut de section, pour ancrer visuellement le "premium" */
@@ -906,7 +903,7 @@ body { font-feature-settings: "kern" 1; }
   content: "";
   position: absolute;
   top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--brass) 20%, #E8C888 50%, var(--brass) 80%, transparent);
+  background: linear-gradient(90deg, transparent, var(--brass) 20%, #FFFFFF 50%, var(--brass) 80%, transparent);
   opacity: 0.9;
 }
 
@@ -917,10 +914,10 @@ body { font-feature-settings: "kern" 1; }
   gap: 8px;
   padding: 7px 16px;
   border-radius: 999px;
-  border: 1px solid rgba(169,121,62,0.55);
-  background: rgba(169,121,62,0.12);
+  border: 1px solid rgba(255,255,255,0.55);
+  background: rgba(255,255,255,0.12);
   backdrop-filter: blur(6px);
-  color: #E8C888;
+  color: #FFFFFF;
   font-size: 10.5px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -939,15 +936,15 @@ body { font-feature-settings: "kern" 1; }
 }
 .custom-feature-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(169,121,62,0.5);
+  border-color: rgba(255,255,255,0.5);
   background: rgba(246,243,236,0.07);
 }
 .custom-feature-card .icon-wrap {
   width: 38px; height: 38px;
   border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(169,121,62,0.16);
-  color: #E8C888;
+  background: rgba(255,255,255,0.16);
+  color: #FFFFFF;
   margin-bottom: 14px;
 }
 .custom-feature-card h4 {
@@ -965,7 +962,7 @@ body { font-feature-settings: "kern" 1; }
 /* Carte "verre" contenant le formulaire, pour le détacher du fond */
 .custom-form-card {
   background: rgba(246,243,236,0.035);
-  border: 1px solid rgba(169,121,62,0.28);
+  border: 1px solid rgba(255,255,255,0.28);
   border-radius: 14px;
   padding: 32px;
   backdrop-filter: blur(10px);
@@ -1265,7 +1262,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--ivory, #F6F3EC);
+  background: var(--ivory, #FFFFFF);
   border: 1px solid rgba(23,20,15,.12);
   border-radius: 4px;
   padding: 10px 14px;
@@ -1273,7 +1270,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   line-height: 1.4;
   color: rgba(23,20,15,.8);
 }
-.cod-banner svg { color: #8B6A45; }
+.cod-banner svg { color: #000000; }
 
 .footer-badge {
   display: flex;
@@ -1284,7 +1281,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 @media (min-width: 640px) {
   .footer-badge { justify-content: flex-start; }
 }
-.footer-badge svg { color: #CFC3AC; flex-shrink: 0; }
+.footer-badge svg { color: #C7C7C7; flex-shrink: 0; }
 
 /* Lien "Atelier & retrait" (bandeau supérieur) pointant vers Google Maps :
    on conserve exactement l'apparence visuelle du badge (icône, couleurs,
@@ -1308,7 +1305,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   transition: color .2s ease, text-decoration-color .2s ease;
 }
 .footer-map-link:hover {
-  color: #F6F3EC;
+  color: #FFFFFF;
   text-decoration: underline;
 }
 
@@ -1320,7 +1317,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   justify-content: center;
   border: 1px solid rgba(246,243,236,.18);
   border-radius: 50%;
-  color: #F6F3EC;
+  color: #FFFFFF;
   opacity: .8;
   transition: opacity .2s ease, transform .2s ease, background .2s ease;
 }

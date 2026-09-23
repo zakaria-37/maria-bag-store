@@ -39,7 +39,7 @@
     Bordeaux: "#5b2a2e", Camel: "#c08a4e",
   };
 
-  const BG_TONES = ["#EDE7DA", "#E7DFCE", "#E3D9C8", "#EFE9DD", "#E0D6C2"];
+  const BG_TONES = ["#E8E8E8", "#E0E0E0", "#DADADA", "#ECECEC", "#D6D6D6"];
 
   // Vente en gros : quantité minimale totale (tous articles confondus)
   // requise pour valider un panier / passer une commande.
@@ -49,7 +49,7 @@
   // Fond neutre/subtil utilisé derrière les photos en object-fit:contain
   // (vue produit + modale), pour que sacs à dos verticaux et cabas larges
   // s'affichent tous les deux en entier, sans jamais être rognés.
-  const NEUTRAL_MEDIA_BG = "linear-gradient(160deg, #F6F3EC 0%, #EDE7DA 100%)";
+  const NEUTRAL_MEDIA_BG = "linear-gradient(160deg, #FFFFFF 0%, #E8E8E8 100%)";
 
   let state = {
     products: [],
@@ -95,7 +95,7 @@
 
   // Returns fallback SVG markup when image fails to load
   function fallbackSVG(p) {
-    const swatch = COLOR_HEX[p.color] || "#8B6A45";
+    const swatch = COLOR_HEX[p.color] || "#000000";
     const tone = toneFor(p.image_seed);
     return { tone, swatch };
   }
@@ -561,7 +561,7 @@
     if (emptyState) emptyState.classList.add("hidden");
 
     grid.innerHTML = products.map((p, idx) => {
-      const swatch = COLOR_HEX[p.color] || "#8B6A45";
+      const swatch = COLOR_HEX[p.color] || "#000000";
       const hasDiscount = p.compare_price && p.compare_price > p.price;
       const url = productImageURL(p, 400, 500);
       const cardDelay = Math.min(idx % 8, 7) * 0.05;
@@ -744,7 +744,7 @@
   }
 
   function renderProductModal(p) {
-    const swatch = COLOR_HEX[p.color] || "#8B6A45";
+    const swatch = COLOR_HEX[p.color] || "#000000";
     const hasDiscount = p.compare_price && p.compare_price > p.price;
     const colorImages = p.color_images || {};
 
@@ -767,22 +767,22 @@
     const fullStars = Math.floor(p.rating);
     const halfStar = p.rating % 1 !== 0;
     const starsHTML = Array.from({ length: 5 }, (_, i) => {
-      if (i === fullStars && halfStar) return `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;"><defs><linearGradient id="hg"><stop offset="50%" stop-color="#C49A5A"/><stop offset="50%" stop-color="#ddd"/></linearGradient></defs><path fill="url(#hg)" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+      if (i === fullStars && halfStar) return `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;"><defs><linearGradient id="hg"><stop offset="50%" stop-color="#0D0D0D"/><stop offset="50%" stop-color="#ddd"/></linearGradient></defs><path fill="url(#hg)" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
       return i < fullStars
-        ? `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;fill:#C49A5A;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
+        ? `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;fill:#0D0D0D;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
         : `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;fill:#ddd;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
     }).join("");
 
     const swatches = colorList.map((c, i) => {
-      const tone = COLOR_HEX[c] || "#8B6A45";
+      const tone = COLOR_HEX[c] || "#000000";
       return `<button class="modal-color-swatch" data-color="${c}" data-idx="${i}"
-            style="width:64px;height:64px;border-radius:4px;overflow:hidden;border:2px solid ${i === 0 ? "#A9793E" : "transparent"};cursor:pointer;padding:0;background:${tone};flex-shrink:0;transition:border-color .15s;"></button>`;
+            style="width:64px;height:64px;border-radius:4px;overflow:hidden;border:2px solid ${i === 0 ? "#2A2A2A" : "transparent"};cursor:pointer;padding:0;background:${tone};flex-shrink:0;transition:border-color .15s;"></button>`;
     }).join("");
 
     const colorsHTML = colorList.length > 0 ? `
         <div>
           <p style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:8px;">
-            Couleur — <span id="modal-color-label" style="color:#17140F;text-transform:none;letter-spacing:0;">${selectedColor}</span>
+            Couleur — <span id="modal-color-label" style="color:#0D0D0D;text-transform:none;letter-spacing:0;">${selectedColor}</span>
           </p>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             ${swatches}
@@ -800,7 +800,7 @@
             ${p.images.map((_, idx) => {
               const url = productImageURL(p, 200, 200, idx);
               return `<button class="modal-thumb" data-idx="${idx}"
-                  style="width:60px;height:60px;border:2px solid ${idx === activeImgIdx ? "#A9793E" : "transparent"};border-radius:4px;overflow:hidden;cursor:pointer;background:${NEUTRAL_MEDIA_BG};flex-shrink:0;transition:border-color .15s;">
+                  style="width:60px;height:60px;border:2px solid ${idx === activeImgIdx ? "#2A2A2A" : "transparent"};border-radius:4px;overflow:hidden;cursor:pointer;background:${NEUTRAL_MEDIA_BG};flex-shrink:0;transition:border-color .15s;">
                   ${url ? `<img src="${url}" alt="Thumbnail" style="width:100%;height:100%;object-fit:cover;">` : ""}
                 </button>`;
             }).join("")}
@@ -819,7 +819,7 @@
         </div>
 
         <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:18px;">
-          <span style="font-size:32px;font-weight:600;color:#A9793E;">${fmtPrice(p.price)}</span>
+          <span style="font-size:32px;font-weight:600;color:#2A2A2A;">${fmtPrice(p.price)}</span>
           ${hasDiscount ? `<span style="font-size:16px;color:rgba(23,20,15,.35);text-decoration:line-through;">${fmtPrice(p.compare_price)}</span>` : ""}
         </div>
 
@@ -835,9 +835,9 @@
 
         <div class="modal-cta-row" style="display:flex;gap:12px;margin-bottom:18px;">
           <div style="display:flex;align-items:center;border:1px solid rgba(23,20,15,.18);border-radius:6px;overflow:hidden;background:rgba(23,20,15,.02);">
-            <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">−</button>
-            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#17140F;" data-min="1">${MIN_ORDER_QTY}</span>
-            <button id="modal-qty-plus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#17140F;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">+</button>
+            <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#0D0D0D;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">−</button>
+            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#0D0D0D;" data-min="1">${MIN_ORDER_QTY}</span>
+            <button id="modal-qty-plus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#0D0D0D;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">+</button>
           </div>
           <button class="btn-primary" id="modal-add-to-cart" style="flex:1;height:40px;padding:0 20px;">
             <span>Ajouter au panier</span>
@@ -854,7 +854,7 @@
               ${p.related.slice(0, 4).map((r) => {
                 const rTone = toneFor(r.image_seed);
                 const rUrl = productImageURL(r, 200, 200);
-                const rSwatch = COLOR_HEX[r.color] || "#8B6A45";
+                const rSwatch = COLOR_HEX[r.color] || "#000000";
                 return `<button class="related-item" data-id="${r.id}" title="${r.name}"
                   style="width:64px;height:64px;position:relative;overflow:hidden;background:${rTone};border-radius:4px;border:1px solid rgba(23,20,15,.1);cursor:pointer;flex-shrink:0;transition:transform .15s;"
                   onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">
@@ -891,7 +891,7 @@
       }
       $$(".modal-thumb").forEach((t) => {
         const active = parseInt(t.dataset.idx, 10) === idx;
-        t.style.borderColor = active ? "#A9793E" : "transparent";
+        t.style.borderColor = active ? "#2A2A2A" : "transparent";
       });
     }
     $$(".modal-thumb").forEach((thumb) => {
@@ -910,8 +910,8 @@
         if (label) label.textContent = selectedColor;
         $$(".modal-color-swatch").forEach((s) => {
           const isActive = s === sw;
-          s.style.borderColor = isActive ? "#A9793E" : "transparent";
-          s.style.outlineColor = isActive ? "#A9793E" : "transparent";
+          s.style.borderColor = isActive ? "#2A2A2A" : "transparent";
+          s.style.outlineColor = isActive ? "#2A2A2A" : "transparent";
         });
 
         const colorUrl = colorImages[selectedColor];
@@ -989,7 +989,7 @@
   /* ------------------------------------------------------------ */
   function cartItemHTML(item) {
     const tone = toneFor(item.image_seed || `${item.category}-${item.id}`);
-    const swatch = COLOR_HEX[item.color] || "#8B6A45";
+    const swatch = COLOR_HEX[item.color] || "#000000";
     const imgUrl = productImageURL(item, 160, 200);
     return `
       <div class="flex gap-4">

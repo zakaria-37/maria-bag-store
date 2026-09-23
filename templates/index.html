@@ -16,12 +16,12 @@
     theme: {
       extend: {
         colors: {
-          ivory:    '#F6F3EC',
-          paper:    '#FBFAF8',
-          charcoal: '#17140F',
-          leather:  '#8B6A45',
-          brass:    '#A9793E',
-          stone:    '#CFC3AC',
+          ivory:    '#FFFFFF',
+          paper:    '#FAFAFA',
+          charcoal: '#0D0D0D',
+          leather:  '#000000',
+          brass:    '#2A2A2A',
+          stone:    '#C7C7C7',
           bordeaux: '#5B2A2E',
         },
         fontFamily: {
@@ -152,10 +152,9 @@
     </div>
 
     <div class="lg:col-span-5 flex flex-col items-center lg:items-end reveal" style="animation-delay:.15s">
-      <div id="logo3d-container" class="logo3d-container">
-        <canvas id="logo3d-canvas"></canvas>
+      <div class="brand-logo-container">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Maria Bag" class="brand-logo-animated">
       </div>
-      <p class="logo3d-brand font-display">maria bag</p>
     </div>
   </div>
 
@@ -250,9 +249,9 @@
         <svg viewBox="0 0 160 160" class="maison-visual__monogram w-28 h-28 sm:w-36 sm:h-36" aria-hidden="true">
           <defs>
             <linearGradient id="maisonGoldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#F6F3EC"/>
-              <stop offset="55%" stop-color="#CFC3AC"/>
-              <stop offset="100%" stop-color="#A9793E"/>
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="55%" stop-color="#C7C7C7"/>
+              <stop offset="100%" stop-color="#2A2A2A"/>
             </linearGradient>
           </defs>
           <circle cx="80" cy="80" r="76" class="maison-visual__ring"/>
@@ -661,7 +660,6 @@
 </a>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="{{ url_for('static', filename='js/logo3d.js') }}"></script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

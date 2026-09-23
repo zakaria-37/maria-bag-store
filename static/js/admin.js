@@ -29,9 +29,9 @@ function renderColorSwatches(selectedColors) {
     const active = selected.has(c);
     return `<button type="button" class="admin-color-swatch" data-color="${c}" title="${c}"
       onclick="toggleAdminColor(this)"
-      style="width:28px;height:28px;border-radius:50%;background:${hex};border:2px solid ${active ? "#A9793E" : "rgba(23,20,15,.15)"};
-             outline:${active ? "2px solid #A9793E" : "none"};outline-offset:2px;cursor:pointer;
-             box-shadow:${active ? "0 0 0 3px rgba(169,121,62,.15)" : "none"};transition:all .15s;"
+      style="width:28px;height:28px;border-radius:50%;background:${hex};border:2px solid ${active ? "#2A2A2A" : "rgba(23,20,15,.15)"};
+             outline:${active ? "2px solid #2A2A2A" : "none"};outline-offset:2px;cursor:pointer;
+             box-shadow:${active ? "0 0 0 3px rgba(0,0,0,.15)" : "none"};transition:all .15s;"
       aria-pressed="${active}"></button>`;
   }).join("");
   updateColorHiddenInput();
@@ -47,10 +47,10 @@ function toggleAdminColor(btn) {
     btn.style.boxShadow = "none";
   } else {
     btn.setAttribute("aria-pressed", "true");
-    btn.style.borderColor = "#A9793E";
-    btn.style.outline = "2px solid #A9793E";
+    btn.style.borderColor = "#2A2A2A";
+    btn.style.outline = "2px solid #2A2A2A";
     btn.style.outlineOffset = "2px";
-    btn.style.boxShadow = "0 0 0 3px rgba(169,121,62,.15)";
+    btn.style.boxShadow = "0 0 0 3px rgba(0,0,0,.15)";
   }
   updateColorHiddenInput();
 }
@@ -424,7 +424,7 @@ function renderProductsTable(products) {
     <tr style="--row-i:${i};" data-product-id="${p.id}">
       <td>
         <div style="display:flex;align-items:center;gap:10px;">
-          <div style="width:44px;height:54px;flex-shrink:0;overflow:hidden;border-radius:3px;background:#EDE7DA;display:flex;align-items:center;justify-content:center;">
+          <div style="width:44px;height:54px;flex-shrink:0;overflow:hidden;border-radius:3px;background:#E8E8E8;display:flex;align-items:center;justify-content:center;">
             ${thumbUrl
               ? `<img src="${thumbUrl}" alt="${p.name}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" onerror="this.style.display='none'">`
               : `<svg style="width:20px;height:20px;color:rgba(23,20,15,0.25);" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>`}
@@ -577,7 +577,7 @@ function renderProductImages() {
   }
 
   grid.innerHTML = editingProductImages.map((fname, i) => `
-    <div class="ep-img-thumb" style="position:relative;width:76px;height:92px;border-radius:4px;overflow:hidden;background:#EDE7DA;flex-shrink:0;">
+    <div class="ep-img-thumb" style="position:relative;width:76px;height:92px;border-radius:4px;overflow:hidden;background:#E8E8E8;flex-shrink:0;">
       <img src="${fname.startsWith('http')?fname:'/static/uploads/products/'+fname}" alt="Photo ${i + 1}"
         style="width:100%;height:100%;object-fit:cover;">
       ${i === 0 ? `<span style="position:absolute;left:3px;bottom:3px;font-size:9px;letter-spacing:.04em;background:rgba(23,20,15,0.75);color:#fff;padding:1px 5px;border-radius:2px;">PRINCIPALE</span>` : ""}
@@ -619,7 +619,7 @@ function renderColorImageAssociations() {
       return `<button type="button" title="Associer cette photo à « ${color} »"
         onclick="assignColorImage('${color.replace(/'/g, "\\'")}', '${url.replace(/'/g, "\\'")}')"
         style="width:32px;height:32px;border-radius:3px;overflow:hidden;padding:0;cursor:pointer;flex-shrink:0;
-               border:2px solid ${isActive ? "#A9793E" : "transparent"};background:#EDE7DA;">
+               border:2px solid ${isActive ? "#2A2A2A" : "transparent"};background:#E8E8E8;">
         <img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover;">
       </button>`;
     }).join("");
@@ -631,8 +631,8 @@ function renderColorImageAssociations() {
 
     return `
       <div style="display:flex;align-items:center;gap:10px;">
-        <div style="width:60px;flex-shrink:0;font-size:12px;font-weight:500;color:#17140F;">${color}</div>
-        <div style="width:40px;height:40px;border-radius:4px;overflow:hidden;background:#EDE7DA;border:1px solid rgba(23,20,15,.1);flex-shrink:0;">
+        <div style="width:60px;flex-shrink:0;font-size:12px;font-weight:500;color:#0D0D0D;">${color}</div>
+        <div style="width:40px;height:40px;border-radius:4px;overflow:hidden;background:#E8E8E8;border:1px solid rgba(23,20,15,.1);flex-shrink:0;">
           ${currentThumb}
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
