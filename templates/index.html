@@ -38,6 +38,20 @@
 </head>
 <body class="bg-ivory text-charcoal font-body antialiased">
 
+<!-- Rideau d'introduction (1re visite de la session, voir initIntro) -->
+<div id="intro" class="intro" aria-hidden="true">
+  <p class="intro-word font-display">
+    <span style="--i:0">M</span><span style="--i:1">A</span><span style="--i:2">R</span><span style="--i:3">I</span><span style="--i:4">A</span><span class="intro-gap"></span><span style="--i:5">B</span><span style="--i:6">A</span><span style="--i:7">G</span>
+  </p>
+  <span class="intro-bar"></span>
+</div>
+
+<!-- Retour en haut avec anneau de progression du défilement -->
+<button id="to-top" class="to-top" aria-label="Revenir en haut">
+  <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" class="to-top-track"/><circle cx="22" cy="22" r="20" class="to-top-ring"/></svg>
+  <svg class="to-top-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+</button>
+
 <!-- ============================================================ -->
 <!-- BIBLIOTHÈQUE SVG (icônes de sacs + sceau monogramme)          -->
 <!-- ============================================================ -->
@@ -118,6 +132,8 @@
     </div>
   </div>
 
+  <span id="scroll-progress" class="scroll-progress" aria-hidden="true"></span>
+
   <!-- menu mobile -->
   <div id="mobile-menu" class="lg:hidden hidden bg-paper border-t border-charcoal/10 px-6 py-6 flex flex-col gap-5 font-body text-sm tracking-[0.12em] uppercase">
     <a href="#collections" class="mobile-link">Collections</a>
@@ -131,39 +147,59 @@
 <!-- ============================================================ -->
 <!-- HERO                                                          -->
 <!-- ============================================================ -->
-<section id="top" class="relative min-h-[100svh] flex items-center overflow-hidden pt-20">
+<section id="top" class="hero relative min-h-[100svh] flex items-center overflow-hidden pt-20">
   <div class="absolute inset-0 hero-texture"></div>
+  <div class="hero-blob hero-blob--a" aria-hidden="true"></div>
+  <div class="hero-blob hero-blob--b" aria-hidden="true"></div>
 
-  <div class="max-w-7xl mx-auto px-6 lg:px-10 w-full relative grid lg:grid-cols-12 gap-10 items-center">
-    <div class="lg:col-span-7 reveal">
-      <p class="eyebrow mb-6">Atelier fondé pour durer &mdash; maison depuis toujours</p>
-      <h1 class="font-display font-medium leading-[0.92] text-[15vw] sm:text-[9vw] lg:text-[6.4vw] tracking-tight">
-        Des objets faits<br>
-        pour être <span class="italic font-normal">portés</span><br>
-        pendant des années.
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 w-full relative grid lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+    <div class="lg:col-span-7 hero-copy">
+      <p class="eyebrow mb-6 hero-in" style="--d:.1s">Atelier fondé pour durer &mdash; maison depuis toujours</p>
+      <h1 class="hero-title font-display font-medium leading-[0.95] text-[15vw] sm:text-[9vw] lg:text-[6.2vw] tracking-tight">
+        <span class="line"><span class="line-inner" style="--d:.2s">Des objets faits</span></span>
+        <span class="line"><span class="line-inner" style="--d:.32s">pour être <span class="italic font-normal hero-accent">portés</span></span></span>
+        <span class="line"><span class="line-inner" style="--d:.44s">pendant des années.</span></span>
       </h1>
-      <p class="mt-8 max-w-md text-[15px] leading-relaxed text-charcoal/70">
+      <p class="mt-8 max-w-md text-[15px] leading-relaxed text-charcoal/70 hero-in" style="--d:.6s">
         Maria Bag conçoit et fabrique des sacs à dos, sacs à main, cabas et sacs
         de voyage en petites séries — et réalise des pièces sur mesure selon un
         cahier des charges qui vous appartient entièrement.
       </p>
-      <div class="mt-10 flex flex-wrap items-center gap-5">
-        <a href="#collections" class="btn-primary">Découvrir la collection</a>
+      <div class="mt-10 flex flex-wrap items-center gap-5 hero-in" style="--d:.72s">
+        <a href="#collections" class="btn-primary magnetic"><span>Découvrir la collection</span></a>
         <a href="#custom" class="btn-ghost">Lancer une commande sur mesure →</a>
       </div>
+      <ul class="hero-trust hero-in" style="--d:.85s">
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          Paiement à la livraison
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          Réparation à vie
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>
+          Vente en gros dès 7 pièces
+        </li>
+      </ul>
     </div>
 
-    <div class="lg:col-span-5 flex flex-col items-center lg:items-end reveal" style="animation-delay:.15s">
-      <div class="brand-logo-container">
-        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Maria Bag" class="brand-logo-animated">
+    <!-- Vitrine : remplie par main.js avec les produits en vedette (photos
+         réelles). Le logo reste affiché tant qu'aucune photo n'est chargée. -->
+    <div class="lg:col-span-5 hero-in" style="--d:.35s">
+      <div id="hero-showcase" class="hero-showcase">
+        <div class="hero-showcase-fallback">
+          <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Maria Bag" class="brand-logo-animated">
+        </div>
       </div>
     </div>
   </div>
 
-  <div class="absolute bottom-8 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 opacity-60">
+  <a href="#collections" class="hero-scroll hidden sm:flex" aria-label="Défiler vers les collections">
+    <span class="w-px h-10 bg-charcoal/30 scroll-line"></span>
     <span class="text-[10px] tracking-[0.3em] uppercase">Défiler</span>
-    <span class="w-px h-10 bg-charcoal/50 scroll-line"></span>
-  </div>
+  </a>
 </section>
 
 <!-- Bandeau défilant -->
@@ -186,7 +222,7 @@
 <!-- NAVIGATION PAR CATÉGORIE                                      -->
 <!-- ============================================================ -->
 <section id="collections" class="max-w-7xl mx-auto px-6 lg:px-10 pt-24">
-  <div class="flex items-end justify-between flex-wrap gap-6 mb-10">
+  <div class="flex items-end justify-between flex-wrap gap-6 mb-10 reveal-onscroll">
     <div>
       <p class="eyebrow mb-3">Collections</p>
       <h2 class="font-display text-4xl sm:text-5xl">Quatre catégories, une seule main</h2>
