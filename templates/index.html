@@ -592,7 +592,7 @@
   <div class="absolute inset-0 bg-charcoal/50 backdrop-blur-sm" data-close-cart></div>
   <div class="absolute right-0 top-0 bottom-0 w-full sm:w-[420px] bg-paper flex flex-col drawer-panel">
     <div class="flex items-center justify-between px-6 h-20 border-b border-charcoal/10">
-      <p class="font-display text-2xl">Votre panier</p>
+      <p class="font-display text-2xl">Votre panier <span id="cart-head-count" class="cart-head-count"></span></p>
       <button data-close-cart class="w-9 h-9 flex items-center justify-center rounded-full hover:bg-charcoal/5">✕</button>
     </div>
     <div id="cart-items" class="flex-1 overflow-y-auto px-6 py-6 space-y-6"></div>
@@ -601,9 +601,12 @@
       <p class="text-sm">Parcourez la collection et ajoutez une pièce qui vous plaît.</p>
     </div>
     <div id="cart-footer" class="border-t border-charcoal/10 p-6 hidden">
-      <div class="flex justify-between text-sm mb-1"><span>Sous-total</span><span id="cart-subtotal">0 DA</span></div>
-      <p class="text-xs text-charcoal/50 mb-2">Frais de livraison et taxes calculés après confirmation de votre commande.</p>
-      <p id="cart-min-warning" class="text-xs text-red-600 mb-3 hidden"></p>
+      <div id="cart-min" class="pm-min cart-min">
+        <div class="pm-min-bar"><span id="cart-min-bar"></span></div>
+        <p id="cart-min-text"></p>
+      </div>
+      <div class="flex justify-between items-baseline mb-1"><span class="text-sm">Sous-total</span><span id="cart-subtotal" class="cart-subtotal">0 DA</span></div>
+      <p class="text-xs text-charcoal/50 mb-4">Paiement à la livraison. Frais de livraison confirmés avec votre commande.</p>
       <button id="checkout-btn" class="btn-primary w-full justify-center">Demander la commande</button>
     </div>
   </div>

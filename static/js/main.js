@@ -302,54 +302,119 @@
   /* ------------------------------------------------------------ */
   /* Persistance du panier                                          */
   /* ------------------------------------------------------------ */
+  // Une ligne de panier = un produit DANS une couleur donnée. Auparavant
+  // les lignes étaient fusionnées par id seul : ajouter le même sac en Noir
+  // puis en Camel écrasait la première couleur.
+  const cartLineKey = (id, color) => `${id}|${color || ""}`;
+
   function loadCart() {
     try {
-      return JSON.parse(localStorage.getItem("mariabag_cart") || "[]");
+      const raw = JSON.parse(localStorage.getItem("mariabag_cart") || "[]");
+      return raw.map((i) => ({ ...i, key: i.key || cartLineKey(i.id, i.color) }));
     } catch {
       return [];
     }
   }
   function saveCart() {
-    localStorage.setItem("mariabag_cart", JSON.stringify(cart));
+    try {
+      localStorage.setItem("mariabag_cart", JSON.stringify(cart));
+    } catch { /* stockage indisponible (navigation privée) : panier en mémoire */ }
     renderCartBadge();
   }
 
-  function addToCart(product, qty = 1) {
-    const existing = cart.find((i) => i.id === product.id);
+  // Liste des couleurs d'un produit ("Noir, Camel" -> ["Noir", "Camel"]).
+  const colorsOf = (p) => (p.color || "").split(",").map((c) => c.trim()).filter(Boolean);
+
+  // Pièces déjà au panier pour un produit, toutes couleurs confondues
+  // (le stock est géré par produit, pas par couleur).
+  function cartQtyForProduct(id) {
+    return cart.filter((i) => i.id === id).reduce((n, i) => n + i.qty, 0);
+  }
+
+  // Quantité encore ajoutable sans dépasser le stock. Les produits "sur
+  // commande" (stock à 0) restent commandables sans plafond.
+  function maxAddable(p) {
+    if (!p.in_stock || !(p.stock > 0)) return Infinity;
+    return Math.max(0, p.stock - cartQtyForProduct(p.id));
+  }
+
+  function bumpCartBadge() {
+    const badge = $("#cart-count");
+    if (!badge) return;
+    badge.classList.remove("bump");
+    // force reflow so the animation can retrigger on consecutive adds
+    void badge.offsetWidth;
+    badge.classList.add("bump");
+  }
+
+  function addToCart(product, qty = 1, { silent = false } = {}) {
+    const key = cartLineKey(product.id, product.color);
+    const existing = cart.find((i) => i.key === key);
     if (existing) {
       existing.qty += qty;
     } else {
       cart.push({
-        id: product.id, name: product.name, price: product.price,
+        key, id: product.id, name: product.name, price: product.price,
         category: product.category, color: product.color,
-        image_seed: product.image_seed, images: product.images || [], qty,
+        image_seed: product.image_seed, images: product.images || [],
+        stock: product.in_stock ? product.stock : null, qty,
       });
     }
     saveCart();
     renderCartDrawer();
-    toast(`${product.name} ajouté à votre panier`);
-    const badge = $("#cart-count");
-    if (badge) {
-      badge.classList.remove("bump");
-      // force reflow so the animation can retrigger on consecutive adds
-      void badge.offsetWidth;
-      badge.classList.add("bump");
-    }
+    if (!silent) toast(`${product.name} ajouté à votre panier`);
+    bumpCartBadge();
   }
 
-  function updateQty(id, delta) {
-    const item = cart.find((i) => i.id === id);
+  function updateQty(key, delta) {
+    const item = cart.find((i) => i.key === key);
     if (!item) return;
+    if (delta > 0 && item.stock > 0 && cartQtyForProduct(item.id) >= item.stock) {
+      toast(`Stock maximum atteint (${item.stock} pièces)`);
+      return;
+    }
     item.qty += delta;
-    if (item.qty <= 0) cart = cart.filter((i) => i.id !== id);
+    if (item.qty <= 0) cart = cart.filter((i) => i.key !== key);
     saveCart();
     renderCartDrawer();
   }
 
-  function removeFromCart(id) {
-    cart = cart.filter((i) => i.id !== id);
+  function removeFromCart(key) {
+    cart = cart.filter((i) => i.key !== key);
     saveCart();
     renderCartDrawer();
+  }
+
+  // Petite image qui « vole » de la photo produit jusqu'à l'icône panier.
+  function flyToCart(sourceEl) {
+    const target = $("#cart-toggle");
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!sourceEl || !target || reduce || !sourceEl.animate) { bumpCartBadge(); return; }
+    const from = sourceEl.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    if (!from.width || !to.width) return;
+
+    const size = Math.min(from.width, from.height, 160);
+    const ghost = document.createElement("div");
+    ghost.className = "fly-ghost";
+    const img = sourceEl.tagName === "IMG" ? sourceEl : sourceEl.querySelector("img");
+    if (img && img.src) ghost.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+    Object.assign(ghost.style, {
+      width: `${size}px`, height: `${size}px`,
+      left: `${from.left + from.width / 2 - size / 2}px`,
+      top: `${from.top + from.height / 2 - size / 2}px`,
+    });
+    document.body.appendChild(ghost);
+
+    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+    ghost.animate([
+      { transform: "translate(0,0) scale(1)", opacity: 1 },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 60}px) scale(.55)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy}px) scale(.12)`, opacity: 0.3 },
+    ], { duration: 750, easing: "cubic-bezier(.5,0,.2,1)" }).finished
+      .catch(() => {})
+      .then(() => { ghost.remove(); bumpCartBadge(); });
   }
 
   function cartSubtotal() {
@@ -663,7 +728,16 @@
     const product = state.products.find((p) => p.id === id);
     if (!product) return;
 
-    addToCart(product, MIN_ORDER_QTY);
+    const qty = Math.min(MIN_ORDER_QTY, maxAddable(product));
+    if (qty <= 0) {
+      toast("Tout le stock de ce produit est déjà dans votre panier");
+      return;
+    }
+    // p.color peut contenir plusieurs couleurs ("Noir, Camel") : l'ajout
+    // rapide prend la première, comme la sélection par défaut de la fiche.
+    addToCart({ ...product, color: colorsOf(product)[0] || product.color }, qty);
+    const card = btn.closest(".product-card");
+    flyToCart(card && card.querySelector(".product-media img"));
     playAddedFeedback(btn);
   }
 
@@ -743,15 +817,22 @@
     }
   }
 
+  // Une couleur est "claire" si sa luminance est élevée : la coche de la
+  // pastille sélectionnée passe alors en noir pour rester visible.
+  function isLightHex(hex) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+    if (!m) return false;
+    const n = parseInt(m[1], 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return (0.299 * r + 0.587 * g + 0.114 * b) > 160;
+  }
+
+  const STAR_PATH = "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z";
+
   function renderProductModal(p) {
-    const swatch = COLOR_HEX[p.color] || "#000000";
     const hasDiscount = p.compare_price && p.compare_price > p.price;
     const colorImages = p.color_images || {};
-
-    // Parse colors — support comma-separated list OR single string
-    const colorList = p.color
-      ? p.color.split(",").map((c) => c.trim()).filter(Boolean)
-      : [];
+    const colorList = colorsOf(p);
     let selectedColor = colorList[0] || "";
 
     // Si la couleur sélectionnée par défaut a une photo associée, on
@@ -763,105 +844,122 @@
       if (foundIdx >= 0) activeImgIdx = foundIdx;
     }
 
-    // Star rating visual
-    const fullStars = Math.floor(p.rating);
-    const halfStar = p.rating % 1 !== 0;
+    const rating = Number(p.rating) || 0;
+    const fullStars = Math.floor(rating);
+    const halfStar = rating % 1 !== 0;
     const starsHTML = Array.from({ length: 5 }, (_, i) => {
-      if (i === fullStars && halfStar) return `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;"><defs><linearGradient id="hg"><stop offset="50%" stop-color="#0D0D0D"/><stop offset="50%" stop-color="#ddd"/></linearGradient></defs><path fill="url(#hg)" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
-      return i < fullStars
-        ? `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;fill:#0D0D0D;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`
-        : `<svg width="14" height="14" viewBox="0 0 24 24" style="display:inline;fill:#ddd;"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+      if (i === fullStars && halfStar) return `<svg viewBox="0 0 24 24"><defs><linearGradient id="hg"><stop offset="50%" stop-color="#0D0D0D"/><stop offset="50%" stop-color="#ddd"/></linearGradient></defs><path fill="url(#hg)" d="${STAR_PATH}"/></svg>`;
+      return `<svg viewBox="0 0 24 24" style="fill:${i < fullStars ? "#0D0D0D" : "#ddd"};"><path d="${STAR_PATH}"/></svg>`;
     }).join("");
 
     const swatches = colorList.map((c, i) => {
       const tone = COLOR_HEX[c] || "#000000";
-      return `<button class="modal-color-swatch" data-color="${c}" data-idx="${i}"
-            style="width:64px;height:64px;border-radius:4px;overflow:hidden;border:2px solid ${i === 0 ? "#2A2A2A" : "transparent"};cursor:pointer;padding:0;background:${tone};flex-shrink:0;transition:border-color .15s;"></button>`;
+      return `<button type="button" class="modal-color-swatch${i === 0 ? " is-active" : ""}${isLightHex(tone) ? " is-light" : ""}"
+            data-color="${c}" role="radio" aria-checked="${i === 0}" aria-label="${c}" title="${c}" style="--sw:${tone};"></button>`;
     }).join("");
 
     const colorsHTML = colorList.length > 0 ? `
-        <div>
-          <p style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:8px;">
-            Couleur — <span id="modal-color-label" style="color:#0D0D0D;text-transform:none;letter-spacing:0;">${selectedColor}</span>
-          </p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            ${swatches}
-          </div>
+        <div class="pm-block">
+          <p class="pm-label">Couleur <span class="pm-label-value" id="modal-color-label">${selectedColor}</span></p>
+          <div class="pm-swatches" role="radiogroup" aria-label="Couleur">${swatches}</div>
         </div>` : "";
 
-    const colSpan = colorList.length > 0 ? "grid-cols-1" : "grid-cols-2";
+    const lowStock = p.in_stock && p.stock > 0 && p.stock <= 5;
+    const stockHTML = p.in_stock
+      ? `<span class="pm-stock${lowStock ? " pm-stock--low" : ""}"><span class="stock-dot"></span>${lowStock ? `Plus que ${p.stock} en stock` : `${p.stock} en stock`}</span>`
+      : `<span class="pm-stock pm-stock--order"><span class="stock-dot"></span>Sur commande</span>`;
+
+    const discountPct = hasDiscount ? Math.round(100 - (p.price / p.compare_price) * 100) : 0;
+
     const content = `
-      <div style="display:flex;gap:24px;flex-direction:column;padding:28px;box-sizing:border-box;overflow-y:auto;max-height:92vh;">
-        <div id="modal-main-img" style="position:relative;width:100%;max-height:80vh;background:${NEUTRAL_MEDIA_BG};border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;">
+      <div class="pm-gallery">
+        <div id="modal-main-img" class="pm-main-img">
           ${productImgTag(p, 800, 1000, "", "contain-flex", initialColorUrl)}
+          ${hasDiscount ? `<span class="pm-discount">−${discountPct}%</span>` : ""}
         </div>
-        ${p.images && p.images.length ? `
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${p.images && p.images.length > 1 ? `
+          <div class="pm-thumbs">
             ${p.images.map((_, idx) => {
               const url = productImageURL(p, 200, 200, idx);
-              return `<button class="modal-thumb" data-idx="${idx}"
-                  style="width:60px;height:60px;border:2px solid ${idx === activeImgIdx ? "#2A2A2A" : "transparent"};border-radius:4px;overflow:hidden;cursor:pointer;background:${NEUTRAL_MEDIA_BG};flex-shrink:0;transition:border-color .15s;">
-                  ${url ? `<img src="${url}" alt="Thumbnail" style="width:100%;height:100%;object-fit:cover;">` : ""}
+              return `<button type="button" class="modal-thumb${idx === activeImgIdx ? " is-active" : ""}" data-idx="${idx}" aria-label="Photo ${idx + 1}">
+                  ${url ? `<img src="${url}" alt="" loading="lazy">` : ""}
                 </button>`;
             }).join("")}
           </div>` : ""}
       </div>
 
-      <div style="flex:1;padding:28px;box-sizing:border-box;">
-        <div style="padding-right:36px;">
-          <h2 class="font-display text-4xl leading-tight mb-2">${p.name}</h2>
-          <p style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:6px;">${CATEGORY_LABEL[p.category]}</p>
+      <div class="pm-info">
+        <div class="pm-head">
+          <p class="pm-eyebrow">${CATEGORY_LABEL[p.category] || ""}</p>
+          <h2 class="font-display pm-title">${p.name}</h2>
+          ${rating ? `<div class="pm-rating"><span class="pm-stars">${starsHTML}</span><span>${rating.toFixed(1)}/5</span></div>` : ""}
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px;">
-          <span style="font-size:13px;color:rgba(23,20,15,.4);">${p.rating.toFixed(1)}/5</span>
-          <div style="display:flex;gap:2px;">${starsHTML}</div>
+        <div class="pm-price-row">
+          <span class="pm-price">${fmtPrice(p.price)}</span>
+          ${hasDiscount ? `<span class="pm-price-compare">${fmtPrice(p.compare_price)}</span>` : ""}
+          <span class="pm-unit">/ pièce</span>
         </div>
 
-        <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:18px;">
-          <span style="font-size:32px;font-weight:600;color:#2A2A2A;">${fmtPrice(p.price)}</span>
-          ${hasDiscount ? `<span style="font-size:16px;color:rgba(23,20,15,.35);text-decoration:line-through;">${fmtPrice(p.compare_price)}</span>` : ""}
-        </div>
-
-        <p style="font-size:13.5px;line-height:1.7;color:rgba(23,20,15,.65);margin-bottom:18px;">${p.description}</p>
+        ${p.description ? `<p class="pm-desc">${p.description}</p>` : ""}
 
         ${colorsHTML}
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-top:1px solid rgba(23,20,15,.08);border-bottom:1px solid rgba(23,20,15,.08);margin-bottom:18px;font-size:13px;">
-          ${p.material ? `<span style="color:rgba(23,20,15,.45);">Matière</span><span>${p.material}</span>` : ""}
-          <span style="color:rgba(23,20,15,.45);">Disponibilité</span>
-          <span>${p.in_stock ? `${p.stock} en stock` : "Sur commande"}</span>
+        <dl class="pm-specs">
+          ${p.material ? `<div><dt>Matière</dt><dd>${p.material}</dd></div>` : ""}
+          <div><dt>Disponibilité</dt><dd>${stockHTML}</dd></div>
+          <div><dt>Paiement</dt><dd>À la livraison</dd></div>
+        </dl>
+
+        <p class="pm-label">Quantité</p>
+        <div class="modal-cta-row">
+          <div class="modal-qty-cart-row">
+            <div class="pm-qty">
+              <button type="button" id="modal-qty-minus" aria-label="Retirer une pièce">−</button>
+              <input id="modal-qty" type="number" inputmode="numeric" min="1" value="${MIN_ORDER_QTY}" aria-label="Quantité">
+              <button type="button" id="modal-qty-plus" aria-label="Ajouter une pièce">+</button>
+            </div>
+            <button type="button" class="btn-primary pm-add" id="modal-add-to-cart">
+              <span class="pm-add-label">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+                <span id="modal-add-text">Ajouter au panier</span>
+              </span>
+            </button>
+          </div>
+          <p class="pm-total"><span>Total</span><strong id="modal-line-total"></strong><small id="modal-line-detail"></small></p>
+          <div class="pm-min" id="modal-min">
+            <div class="pm-min-bar"><span id="modal-min-bar"></span></div>
+            <p id="modal-min-text"></p>
+          </div>
         </div>
 
-        <div class="modal-cta-row" style="display:flex;gap:12px;margin-bottom:18px;">
-          <div style="display:flex;align-items:center;border:1px solid rgba(23,20,15,.18);border-radius:6px;overflow:hidden;background:rgba(23,20,15,.02);">
-            <button id="modal-qty-minus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#0D0D0D;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">−</button>
-            <span id="modal-qty" style="width:36px;text-align:center;font-size:14px;font-weight:600;color:#0D0D0D;" data-min="1">${MIN_ORDER_QTY}</span>
-            <button id="modal-qty-plus" style="width:36px;height:40px;font-size:18px;background:none;border:none;cursor:pointer;color:#0D0D0D;transition:all .2s ease;" onmouseover="this.style.backgroundColor='rgba(23,20,15,.05)'" onmouseout="this.style.backgroundColor='transparent'">+</button>
+        <div id="modal-added" class="pm-added" hidden>
+          <div class="pm-added-head">
+            <span class="pm-added-icon">${TOAST_CHECK_ICON}</span>
+            <div>
+              <p class="pm-added-title">Ajouté au panier</p>
+              <p class="pm-added-sub" id="modal-added-sub"></p>
+            </div>
           </div>
-          <button class="btn-primary" id="modal-add-to-cart" style="flex:1;height:40px;padding:0 20px;">
-            <span>Ajouter au panier</span>
-          </button>
+          <div class="pm-added-actions">
+            <button type="button" class="btn-primary" id="modal-view-cart"><span>Voir le panier</span></button>
+            <button type="button" class="btn-ghost" id="modal-continue">Continuer mes achats</button>
+          </div>
         </div>
-        <p style="font-size:11.5px;color:rgba(23,20,15,.5);margin-top:-10px;margin-bottom:18px;">
-          Vente en gros — minimum ${MIN_ORDER_QTY} pièces au total par commande (plusieurs produits/couleurs cumulables).
-        </p>
 
         ${p.related && p.related.length ? `
-          <div style="border-top:1px solid rgba(23,20,15,.08);padding-top:14px;">
-            <p style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(23,20,15,.45);margin-bottom:10px;">Vous aimerez aussi</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="pm-related">
+            <p class="pm-label">Vous aimerez aussi</p>
+            <div class="pm-related-list">
               ${p.related.slice(0, 4).map((r) => {
-                const rTone = toneFor(r.image_seed);
                 const rUrl = productImageURL(r, 200, 200);
-                const rSwatch = COLOR_HEX[r.color] || "#000000";
-                return `<button class="related-item" data-id="${r.id}" title="${r.name}"
-                  style="width:64px;height:64px;position:relative;overflow:hidden;background:${rTone};border-radius:4px;border:1px solid rgba(23,20,15,.1);cursor:pointer;flex-shrink:0;transition:transform .15s;"
-                  onmouseover="this.style.transform='scale(1.05)'" onmouseout="this.style.transform=''">
-                  ${rUrl ? `<img src="${rUrl}" alt="${r.name}" loading="lazy" style="width:100%;height:100%;object-fit:cover;position:absolute;inset:0;" onerror="this.style.display='none';">` : ""}
-                  <span style="${rUrl ? "display:none;" : ""}position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
-                    <svg style="width:20px;height:20px;color:${rSwatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[r.category]}"/></svg>
+                const rSwatch = COLOR_HEX[colorsOf(r)[0]] || "#000000";
+                return `<button type="button" class="related-item" data-id="${r.id}" title="${r.name}">
+                  <span class="related-media">
+                    ${rUrl ? `<img src="${rUrl}" alt="" loading="lazy" onerror="this.style.display='none';">` : `<svg style="width:20px;height:20px;color:${rSwatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[r.category]}"/></svg>`}
                   </span>
+                  <span class="related-name">${r.name}</span>
+                  <span class="related-price">${fmtPrice(r.price)}</span>
                 </button>`;
               }).join("")}
             </div>
@@ -877,78 +975,142 @@
     // supprimait le fond assombri et le centrage, ce qui provoquait
     // l'affichage "mélangé" décalé sous le catalogue.
     $("#product-modal-content").innerHTML = content;
+    $("#product-modal-content").scrollTop = 0;
 
-    // — Thumbnail gallery logic —
-    // (activeImgIdx est déjà initialisé plus haut selon la couleur par défaut)
+    // — Galerie —
+    function showMainImage(url) {
+      const mainImg = $("#modal-main-img .prod-img");
+      if (!mainImg || !url || mainImg.getAttribute("src") === url) return;
+      mainImg.style.opacity = "0";
+      mainImg.onload = () => { mainImg.style.opacity = "1"; };
+      mainImg.src = url;
+    }
     function switchModalImage(idx) {
       activeImgIdx = idx;
-      const newUrl = productImageURL(p, 800, 1000, idx);
-      const mainImg = $("#modal-main-img .prod-img");
-      if (mainImg && newUrl) {
-        mainImg.style.opacity = "0";
-        mainImg.src = newUrl;
-        mainImg.onload = () => { mainImg.style.opacity = "1"; };
-      }
-      $$(".modal-thumb").forEach((t) => {
-        const active = parseInt(t.dataset.idx, 10) === idx;
-        t.style.borderColor = active ? "#2A2A2A" : "transparent";
-      });
+      showMainImage(productImageURL(p, 800, 1000, idx));
+      $$(".modal-thumb").forEach((t) => t.classList.toggle("is-active", Number(t.dataset.idx) === idx));
     }
     $$(".modal-thumb").forEach((thumb) => {
-      thumb.addEventListener("click", () => switchModalImage(parseInt(thumb.dataset.idx, 10)));
+      thumb.addEventListener("click", () => switchModalImage(Number(thumb.dataset.idx)));
     });
 
-    // — Color swatch logic —
+    // — Couleurs —
     // Au clic sur une pastille, on met à jour la couleur sélectionnée ET,
     // si une photo a été associée à cette couleur (côté admin), on bascule
-    // immédiatement la photo principale (et la miniature correspondante)
-    // sur cette photo.
+    // la photo principale sur cette photo.
     $$(".modal-color-swatch").forEach((sw) => {
       sw.addEventListener("click", () => {
         selectedColor = sw.dataset.color;
         const label = $("#modal-color-label");
         if (label) label.textContent = selectedColor;
         $$(".modal-color-swatch").forEach((s) => {
-          const isActive = s === sw;
-          s.style.borderColor = isActive ? "#2A2A2A" : "transparent";
-          s.style.outlineColor = isActive ? "#2A2A2A" : "transparent";
+          s.classList.toggle("is-active", s === sw);
+          s.setAttribute("aria-checked", String(s === sw));
         });
-
         const colorUrl = colorImages[selectedColor];
         if (colorUrl) {
           const matchIdx = (p.images || []).findIndex((u) => u === colorUrl);
-          if (matchIdx >= 0) {
-            switchModalImage(matchIdx);
-          } else {
-            // Photo associée mais absente de la galerie (cas limite) :
-            // on l'affiche quand même directement.
-            const mainImg = $("#modal-main-img .prod-img");
-            if (mainImg) {
-              mainImg.style.opacity = "0";
-              mainImg.src = colorUrl;
-              mainImg.onload = () => { mainImg.style.opacity = "1"; };
-            }
-          }
+          if (matchIdx >= 0) switchModalImage(matchIdx);
+          else showMainImage(colorUrl);
         }
+        hideAdded();
       });
     });
 
-    // — Qty & Add to cart —
-    // Quantité par défaut = MIN_ORDER_QTY (vente en gros). L'utilisateur
-    // peut ajuster librement à partir de 1 (input min="1") : la contrainte
-    // des 7 pièces minimum s'applique au TOTAL du panier, pas forcément à
-    // un seul article — elle est vérifiée avant le passage en caisse.
+    // — Quantité & ajout au panier —
+    // Quantité par défaut = MIN_ORDER_QTY (vente en gros). Le minimum de
+    // 7 pièces s'applique au TOTAL du panier (produits/couleurs cumulés) :
+    // on affiche en direct la progression vers ce minimum, et la quantité
+    // est plafonnée au stock restant (déduction faite du panier).
+    const qtyInput = $("#modal-qty");
+    const addBtn = $("#modal-add-to-cart");
     let qty = MIN_ORDER_QTY;
-    const qtyEl = $("#modal-qty");
-    $("#modal-qty-minus").addEventListener("click", () => { if (qty > 1) qty--; qtyEl.textContent = qty; });
-    $("#modal-qty-plus").addEventListener("click", () => { qty++; qtyEl.textContent = qty; });
-    $("#modal-add-to-cart").addEventListener("click", () => {
-      const productWithColor = { ...p, color: selectedColor || p.color };
-      addToCart(productWithColor, qty);
-      closeModal("#product-modal");
+
+    function refreshQtyUI() {
+      const max = maxAddable(p);
+      const soldOut = max <= 0;
+      if (!soldOut) qty = Math.max(1, Math.min(qty, max));
+      qtyInput.value = soldOut ? 0 : qty;
+      qtyInput.max = Number.isFinite(max) ? max : "";
+      qtyInput.disabled = soldOut;
+      $("#modal-qty-minus").disabled = soldOut || qty <= 1;
+      $("#modal-qty-plus").disabled = soldOut || qty >= max;
+
+      if (!addBtn.classList.contains("is-added")) {
+        addBtn.disabled = soldOut;
+        $("#modal-add-text").textContent = soldOut ? "Stock déjà au panier" : "Ajouter au panier";
+      }
+      $("#modal-line-total").textContent = soldOut ? "—" : fmtPrice(p.price * qty);
+      $("#modal-line-detail").textContent = soldOut ? "" : `${qty} × ${fmtPrice(p.price)}`;
+
+      const after = cartTotalQty() + (soldOut ? 0 : qty);
+      const reached = after >= MIN_ORDER_QTY;
+      $("#modal-min-bar").style.width = `${Math.min(after / MIN_ORDER_QTY, 1) * 100}%`;
+      $("#modal-min").classList.toggle("is-reached", reached);
+      $("#modal-min-text").innerHTML = reached
+        ? `<strong>Minimum de gros atteint</strong> · ${after} pièces au panier après cet ajout`
+        : `Encore <strong>${MIN_ORDER_QTY - after} pièce${MIN_ORDER_QTY - after > 1 ? "s" : ""}</strong> pour atteindre le minimum de ${MIN_ORDER_QTY} (tous produits cumulés)`;
+    }
+
+    function hideAdded() {
+      const panel = $("#modal-added");
+      if (panel) panel.hidden = true;
+    }
+
+    $("#modal-qty-minus").addEventListener("click", () => { qty--; refreshQtyUI(); hideAdded(); });
+    $("#modal-qty-plus").addEventListener("click", () => {
+      if (qty >= maxAddable(p)) { toast(`Stock disponible : ${p.stock} pièces`); return; }
+      qty++; refreshQtyUI(); hideAdded();
+    });
+    qtyInput.addEventListener("input", () => {
+      const v = parseInt(qtyInput.value, 10);
+      if (Number.isFinite(v) && v > 0) { qty = v; refreshQtyUI(); hideAdded(); }
+    });
+    qtyInput.addEventListener("blur", refreshQtyUI);
+
+    addBtn.addEventListener("click", () => {
+      if (addBtn.disabled || addBtn.classList.contains("is-added")) return;
+      const max = maxAddable(p);
+      const addQty = Math.min(qty, max);
+      if (addQty <= 0) return;
+
+      addToCart({ ...p, color: selectedColor || p.color }, addQty, { silent: true });
+      flyToCart($("#modal-main-img .prod-img") || $("#modal-main-img"));
+
+      // Bouton en état "succès" quelques instants
+      addBtn.classList.add("is-added");
+      $("#modal-add-text").textContent = "Ajouté";
+      clearTimeout(addBtn._t);
+      addBtn._t = setTimeout(() => {
+        addBtn.classList.remove("is-added");
+        refreshQtyUI();
+      }, 1600);
+
+      // Panneau de confirmation avec résumé du panier
+      const total = cartTotalQty();
+      const missing = MIN_ORDER_QTY - total;
+      $("#modal-added-sub").textContent =
+        `${addQty} × ${p.name}${selectedColor ? ` (${selectedColor})` : ""} · Panier : ${total} pièce${total > 1 ? "s" : ""} — ${fmtPrice(cartSubtotal())}` +
+        (missing > 0 ? ` · encore ${missing} pour commander` : "");
+      const panel = $("#modal-added");
+      panel.hidden = false;
+      panel.classList.remove("is-in");
+      void panel.offsetWidth;
+      panel.classList.add("is-in");
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      refreshQtyUI();
     });
 
-    // — Related items —
+    $("#modal-view-cart").addEventListener("click", () => {
+      closeModal("#product-modal");
+      renderCartDrawer();
+      openModal("#cart-drawer");
+    });
+    $("#modal-continue").addEventListener("click", () => closeModal("#product-modal"));
+
+    refreshQtyUI();
+
+    // — Produits associés —
     $$(".related-item").forEach((btn) => {
       btn.addEventListener("click", () => openProduct(Number(btn.dataset.id)));
     });
@@ -987,37 +1149,37 @@
   /* ------------------------------------------------------------ */
   /* Tiroir panier                                                   */
   /* ------------------------------------------------------------ */
-  function cartItemHTML(item) {
-    const tone = toneFor(item.image_seed || `${item.category}-${item.id}`);
+  function cartItemHTML(item, idx) {
     const swatch = COLOR_HEX[item.color] || "#000000";
     const imgUrl = productImageURL(item, 160, 200);
+    const atMax = item.stock > 0 && cartQtyForProduct(item.id) >= item.stock;
     return `
-      <div class="flex gap-4">
-        <div style="width:80px;height:96px;flex-shrink:0;position:relative;background:${tone};overflow:hidden;">
+      <div class="cart-line">
+        <div class="cart-line-media">
           ${imgUrl ? `
           <img src="${imgUrl}" alt="${item.name}" loading="lazy"
-            style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"
             onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-          <span style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;">
-            <svg style="width:24px;height:24px;color:${swatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[item.category]}"/></svg>
-          </span>` : `
-          <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
-            <svg style="width:24px;height:24px;color:${swatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[item.category]}"/></svg>
-          </span>`}
+          <span style="display:none;"><svg style="color:${swatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[item.category]}"/></svg></span>` : `
+          <span><svg style="color:${swatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[item.category]}"/></svg></span>`}
         </div>
-        <div class="flex-1">
-          <div class="flex justify-between gap-2">
-            <p class="font-display text-base leading-snug">${item.name}</p>
-            <button class="text-charcoal/40 hover:text-charcoal text-xs" data-remove="${item.id}">Retirer</button>
+        <div class="cart-line-body">
+          <div class="cart-line-top">
+            <p class="font-display cart-line-name">${item.name}</p>
+            <button type="button" class="cart-line-remove" data-remove="${idx}" aria-label="Retirer ${item.name}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
           </div>
-          <p class="text-xs text-charcoal/45 uppercase tracking-wide mt-0.5">${item.color}</p>
-          <div class="flex items-center justify-between mt-3">
-            <div class="flex items-center border border-charcoal/20 text-sm">
-              <button class="w-7 h-7" data-qty-minus="${item.id}">−</button>
-              <span class="w-7 text-center">${item.qty}</span>
-              <button class="w-7 h-7" data-qty-plus="${item.id}">+</button>
+          ${item.color ? `<p class="cart-line-color"><span style="background:${swatch};"></span>${item.color}</p>` : ""}
+          <div class="cart-line-bottom">
+            <div class="pm-qty pm-qty--sm">
+              <button type="button" data-qty-minus="${idx}" aria-label="Retirer une pièce">−</button>
+              <span>${item.qty}</span>
+              <button type="button" data-qty-plus="${idx}" aria-label="Ajouter une pièce"${atMax ? " disabled" : ""}>+</button>
             </div>
-            <span class="text-sm">${fmtPrice(item.price * item.qty)}</span>
+            <div class="cart-line-price">
+              <span>${fmtPrice(item.price * item.qty)}</span>
+              <small>${fmtPrice(item.price)} / pièce</small>
+            </div>
           </div>
         </div>
       </div>
@@ -1028,6 +1190,9 @@
     const itemsWrap = $("#cart-items");
     const emptyWrap = $("#cart-empty");
     const footer = $("#cart-footer");
+    const headCount = $("#cart-head-count");
+    const totalQty = cartTotalQty();
+    if (headCount) headCount.textContent = totalQty ? `${totalQty} pièce${totalQty > 1 ? "s" : ""}` : "";
 
     if (cart.length === 0) {
       itemsWrap.classList.add("hidden");
@@ -1042,31 +1207,36 @@
     itemsWrap.innerHTML = cart.map(cartItemHTML).join("");
     $("#cart-subtotal").textContent = fmtPrice(cartSubtotal());
 
-    $$("[data-qty-plus]", itemsWrap).forEach((b) => b.addEventListener("click", () => updateQty(Number(b.dataset.qtyPlus), 1)));
-    $$("[data-qty-minus]", itemsWrap).forEach((b) => b.addEventListener("click", () => updateQty(Number(b.dataset.qtyMinus), -1)));
-    $$("[data-remove]", itemsWrap).forEach((b) => b.addEventListener("click", () => removeFromCart(Number(b.dataset.remove))));
+    // Les data-* portent l'index de la ligne : le tiroir est entièrement
+    // re-rendu à chaque changement, l'index reste donc toujours valide.
+    const lineKey = (v) => (cart[Number(v)] || {}).key;
+    $$("[data-qty-plus]", itemsWrap).forEach((b) => b.addEventListener("click", () => updateQty(lineKey(b.dataset.qtyPlus), 1)));
+    $$("[data-qty-minus]", itemsWrap).forEach((b) => b.addEventListener("click", () => updateQty(lineKey(b.dataset.qtyMinus), -1)));
+    $$("[data-remove]", itemsWrap).forEach((b) => b.addEventListener("click", () => removeFromCart(lineKey(b.dataset.remove))));
 
     updateCheckoutGate();
   }
 
-  // Active/désactive visuellement le bouton de commande et affiche un
-  // message d'avertissement quand le panier ne respecte pas encore le
-  // minimum de vente en gros (MIN_ORDER_QTY pièces au total).
+  // Active/désactive le bouton de commande et affiche la progression vers
+  // le minimum de vente en gros (MIN_ORDER_QTY pièces au total).
   function updateCheckoutGate() {
     const btn = $("#checkout-btn");
-    const warn = $("#cart-min-warning");
     if (!btn) return;
     const totalQty = cartTotalQty();
     const ok = totalQty >= MIN_ORDER_QTY;
     btn.disabled = !ok;
     btn.classList.toggle("is-disabled", !ok);
-    btn.style.opacity = ok ? "1" : "0.5";
-    btn.style.cursor = ok ? "pointer" : "not-allowed";
-    if (warn) {
-      warn.textContent = ok
-        ? ""
-        : `${MIN_ORDER_MSG} (actuellement ${totalQty}/${MIN_ORDER_QTY})`;
-      warn.classList.toggle("hidden", ok);
+
+    const wrap = $("#cart-min");
+    const bar = $("#cart-min-bar");
+    const text = $("#cart-min-text");
+    if (wrap && bar && text) {
+      const missing = MIN_ORDER_QTY - totalQty;
+      wrap.classList.toggle("is-reached", ok);
+      bar.style.width = `${Math.min(totalQty / MIN_ORDER_QTY, 1) * 100}%`;
+      text.innerHTML = ok
+        ? `<strong>Minimum de gros atteint</strong> · ${totalQty} pièces`
+        : `Ajoutez encore <strong>${missing} pièce${missing > 1 ? "s" : ""}</strong> pour commander (minimum ${MIN_ORDER_QTY}, tous produits cumulés) — ${totalQty}/${MIN_ORDER_QTY}`;
     }
   }
 
