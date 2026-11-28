@@ -1622,6 +1622,85 @@
   // sont introuvables ("ReferenceError") dès qu'on clique, et selon le
   // navigateur/l'ordre de rendu cela peut aussi interrompre le rendu du
   // catalogue en cours (produits/catégories qui semblent "disparus").
+  /* ------------------------------------------------------------ */
+  /* Loupe de zoom sur la photo principale de la fiche produit        */
+  /* Souris : la loupe suit le curseur au survol.                     */
+  /* Tactile : maintenir le doigt sur la photo et glisser.            */
+  /* Délégation sur document : fonctionne même quand la fiche est     */
+  /* reconstruite ou que la photo change (miniature, couleur).        */
+  /* ------------------------------------------------------------ */
+  (function setupZoomLens() {
+    const ZOOM = 2.5;
+    let lens = null;
+
+    function getLens(container) {
+      if (!lens) {
+        lens = document.createElement("div");
+        lens.className = "zoom-lens";
+        lens.setAttribute("aria-hidden", "true");
+      }
+      if (lens.parentNode !== container) container.appendChild(lens);
+      return lens;
+    }
+
+    function hideLens() {
+      if (lens) lens.classList.remove("is-active");
+      const c = document.getElementById("modal-main-img");
+      if (c) c.classList.remove("is-zooming");
+    }
+
+    function moveLens(e) {
+      const container = document.getElementById("modal-main-img");
+      const img = container && container.querySelector(".prod-img");
+      if (!img || !img.naturalWidth || img.style.display === "none") return hideLens();
+
+      const r = img.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (x < 0 || y < 0 || x > r.width || y > r.height) return hideLens();
+
+      const l = getLens(container);
+      const cr = container.getBoundingClientRect();
+      const size = l.offsetWidth || 180;
+      l.style.left = `${e.clientX - cr.left - size / 2}px`;
+      l.style.top = `${e.clientY - cr.top - size / 2}px`;
+      const src = img.currentSrc || img.src;
+      if (l.dataset.src !== src) {
+        l.dataset.src = src;
+        l.style.backgroundImage = `url("${src}")`;
+      }
+      l.style.backgroundSize = `${r.width * ZOOM}px ${r.height * ZOOM}px`;
+      l.style.backgroundPosition = `${-(x * ZOOM - size / 2)}px ${-(y * ZOOM - size / 2)}px`;
+      l.classList.add("is-active");
+      container.classList.add("is-zooming");
+    }
+
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch") return; // géré par pointerdown/move tactile
+      if (e.target.closest && e.target.closest("#modal-main-img")) moveLens(e);
+      else if (lens && lens.classList.contains("is-active")) hideLens();
+    });
+
+    // Tactile : la loupe apparaît tant que le doigt est posé sur la photo.
+    let touchActive = false;
+    document.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch") return;
+      if (e.target.closest && e.target.closest("#modal-main-img .prod-img")) {
+        touchActive = true;
+        moveLens(e);
+      }
+    });
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" && touchActive) moveLens(e);
+    });
+    ["pointerup", "pointercancel"].forEach((t) =>
+      document.addEventListener(t, (e) => {
+        if (e.pointerType === "touch" && touchActive) { touchActive = false; hideLens(); }
+      })
+    );
+    document.addEventListener("pointerleave", hideLens);
+  })();
+
   window.filterByCategory = filterByCategory;
   window.openProduct = openProduct;
   window.closeModal = closeModal;

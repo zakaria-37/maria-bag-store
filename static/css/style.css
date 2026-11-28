@@ -1347,7 +1347,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   position: relative;
   width: 100%;
   max-height: 72vh;
-  background: linear-gradient(160deg, #FFFFFF 0%, #ECECEC 100%);
+  background: #FFFFFF;
+  border: 1px solid rgba(23,20,15,0.06);
   border-radius: 10px;
   overflow: hidden;
   display: flex;
@@ -1923,4 +1924,31 @@ body.header-hidden .catalog-toolbar { top: 0; }
   }
   .hero-slide, .hero-slide-tag, .hero-slide-media img { transition: none !important; }
   #site-header.is-hidden { transform: none; }
+}
+
+/* ---------------------------------------------------------------- */
+/* Loupe de zoom — fiche produit                                      */
+/* ---------------------------------------------------------------- */
+#modal-main-img .prod-img { cursor: zoom-in; touch-action: none; }
+#modal-main-img.is-zooming .prod-img { cursor: none; transform: none !important; }
+.zoom-lens {
+  position: absolute;
+  z-index: 5;
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(23,20,15,0.12), 0 12px 32px rgba(23,20,15,0.22);
+  background-color: #FFFFFF;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(.6);
+  transition: opacity .18s ease, transform .18s ease;
+}
+.zoom-lens.is-active { opacity: 1; transform: scale(1); }
+@media (max-width: 640px) {
+  .zoom-lens { width: 140px; height: 140px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zoom-lens { transition: none; }
 }
