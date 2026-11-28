@@ -664,7 +664,8 @@ body { font-feature-settings: "kern" 1; }
   position: relative;
   overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  background: #F9F9F9;
+  background: #FFFFFF;
+  border: 1px solid rgba(23,20,15,0.06);
   border-radius: 10px;
   transition: box-shadow .45s var(--ease-smooth);
 }
@@ -1874,7 +1875,7 @@ body.header-hidden .catalog-toolbar { top: 0; }
 /* Deuxième photo produit au survol */
 .product-img-alt {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: contain; background: #F9F9F9;
+  object-fit: contain; background: #FFFFFF;
   opacity: 0; transition: opacity .5s ease, transform .6s var(--ease-smooth) !important;
 }
 @media (hover: hover) {

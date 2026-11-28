@@ -49,7 +49,7 @@
   // Fond neutre/subtil utilisé derrière les photos en object-fit:contain
   // (vue produit + modale), pour que sacs à dos verticaux et cabas larges
   // s'affichent tous les deux en entier, sans jamais être rognés.
-  const NEUTRAL_MEDIA_BG = "linear-gradient(160deg, #FFFFFF 0%, #E8E8E8 100%)";
+  const NEUTRAL_MEDIA_BG = "#FFFFFF";
 
   let state = {
     products: [],
@@ -84,7 +84,8 @@
     if (p.images && p.images.length) {
       const fname = p.images[index] || p.images[0];
       // If already a full Supabase URL, use it directly
-      if (fname.startsWith("http://") || fname.startsWith("https://")) {
+      // URL complète (Supabase) ou chemin servi par le site (/static/...)
+      if (fname.startsWith("http://") || fname.startsWith("https://") || fname.startsWith("/")) {
         return fname;
       }
       // Legacy: local filename fallback
