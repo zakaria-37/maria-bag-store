@@ -119,6 +119,9 @@
       // If already a full Supabase URL, use it directly
       // URL complète (Supabase) ou chemin servi par le site (/static/...)
       if (fname.startsWith("http://") || fname.startsWith("https://") || fname.startsWith("/")) {
+        // Le catalogue publie chaque photo en HD (-hd.webp, ~50 Ko) et en
+        // 420 px (~7 Ko) : les vignettes prennent la version légère.
+        if (w <= 420 && fname.endsWith("-hd.webp")) return fname.replace(/-hd\.webp$/, ".webp");
         return fname;
       }
       // Legacy: local filename fallback
@@ -685,12 +688,20 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
 
-    $("#menu-toggle").addEventListener("click", () => {
-      $("#mobile-menu").classList.toggle("hidden");
-    });
-    $$("#mobile-menu a").forEach((a) =>
-      a.addEventListener("click", () => $("#mobile-menu").classList.add("hidden"))
-    );
+    // Menu mobile plein écran : bloque le défilement de la page derrière.
+    const menu = $("#mobile-menu");
+    const toggle = $("#menu-toggle");
+    const setMenu = (open) => {
+      menu.classList.toggle("hidden", !open);
+      menu.setAttribute("aria-hidden", String(!open));
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
+      document.body.classList.toggle("menu-open", open);
+      if (open) header.classList.remove("is-hidden");
+    };
+    toggle.addEventListener("click", () => setMenu(menu.classList.contains("hidden")));
+    $$("#mobile-menu a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
   }
 
   /* ------------------------------------------------------------ */
@@ -939,14 +950,14 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>
             </svg>
-            <span class="btn-add-cart-label">Ajouter au panier</span>
+            <span class="btn-add-cart-label">Ajouter<span class="hide-xs"> au panier</span></span>
           </button>` : `
           <a href="/contact" class="btn-add-cart" data-ask-price="${p.name}">
             <span class="btn-add-cart-label">Demander le prix</span>
           </a>`}
           <p class="stock-indicator ${inStock ? "" : "stock-indicator--on-order"}">
             <span class="stock-dot"></span>
-            ${inStock ? "En stock — Expédition 24h" : "Sur commande"}
+            ${inStock ? `En stock<span class="hide-xs"> — Expédition 24h</span>` : "Sur commande"}
           </p>
         </div>
       `;
@@ -1046,7 +1057,7 @@
   function playAddedFeedback(btn) {
     const label = btn.querySelector(".btn-add-cart-label");
     if (!label) return;
-    const originalText = label.dataset.originalText || label.textContent;
+    const originalText = label.dataset.originalText || label.innerHTML;
     label.dataset.originalText = originalText;
 
     btn.dataset.busy = "1";
@@ -1056,7 +1067,7 @@
     clearTimeout(btn._resetTimer);
     btn._resetTimer = setTimeout(() => {
       btn.classList.remove("is-added");
-      label.textContent = originalText;
+      label.innerHTML = originalText;
       btn.dataset.busy = "0";
     }, 1500);
   }
@@ -1068,6 +1079,7 @@
     const m = $(sel);
     if (m) m.classList.remove("hidden");
     document.body.style.overflow = "hidden";
+    document.body.classList.add("modal-open");
   }
 
   // Anime la sortie (fondu + léger retrait) avant de masquer réellement la
@@ -1081,7 +1093,7 @@
         if (panel) panel.classList.remove("is-closing");
         const anyOpen = ["#product-modal", "#cart-drawer", "#checkout-modal"]
           .some((s) => { const el = $(s); return el && !el.classList.contains("hidden"); });
-        if (!anyOpen) document.body.style.overflow = "";
+        if (!anyOpen) { document.body.style.overflow = ""; document.body.classList.remove("modal-open"); }
       };
       if (panel) {
         panel.classList.add("is-closing");

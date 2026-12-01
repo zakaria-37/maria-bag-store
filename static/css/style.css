@@ -2443,3 +2443,138 @@ a.category-card { display: block; text-decoration: none; }
   .loc-hq-name { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { .mk-pulse { animation: none; opacity: .3; } }
+
+
+/* ============================================================
+   SMARTPHONE — menu plein écran, filtres, cartes, formulaires
+   ============================================================ */
+
+/* Texte masqué sur les petits écrans (ex. « au panier ») */
+@media (max-width: 480px) { .hide-xs { display: none; } }
+
+/* --- Menu mobile plein écran ---------------------------------- */
+#site-header > .max-w-7xl { position: relative; z-index: 2; }
+.mobile-menu {
+  position: fixed; inset: 0; z-index: 1;
+  height: 100vh; height: 100dvh;
+  background: #0a0a0a; color: #fff;
+  flex-direction: column; justify-content: space-between;
+  padding: 104px 28px calc(28px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+}
+.mobile-menu:not(.hidden) { display: flex; animation: mmIn .45s var(--ease-smooth) both; }
+@keyframes mmIn { from { opacity: 0; } to { opacity: 1; } }
+.mobile-menu-nav { display: flex; flex-direction: column; }
+.mobile-menu .mobile-link {
+  font-family: "Cormorant Garamond", serif;
+  font-size: clamp(30px, 9vw, 40px); line-height: 1.15;
+  letter-spacing: .01em; text-transform: none;
+  color: #fff; text-decoration: none;
+  padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,.1);
+  opacity: 0; transform: translateY(14px);
+  animation: mmLink .6s var(--ease-smooth) forwards;
+  animation-delay: calc(var(--i) * 55ms + 80ms);
+}
+@keyframes mmLink { to { opacity: 1; transform: none; } }
+.mobile-menu .mobile-link:active { color: rgba(255,255,255,.6); }
+.page-home .mobile-link[href="/"],
+.page-collection .mobile-link[href="/collection"],
+.page-sur-mesure .mobile-link[href="/sur-mesure"],
+.page-maison .mobile-link[href="/maison"],
+.page-contact .mobile-link[href="/contact"] { font-style: italic; }
+.mobile-menu-foot p {
+  font-size: 10px; letter-spacing: .24em; text-transform: uppercase;
+  color: rgba(255,255,255,.5); margin: 28px 0 14px;
+}
+.mobile-menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mm-btn {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 50px; border: 1px solid rgba(255,255,255,.6);
+  color: #fff; text-decoration: none;
+  font-size: 12px; letter-spacing: .2em; text-transform: uppercase;
+}
+.mm-btn--solid { background: #fff; color: #0a0a0a; border-color: #fff; }
+
+/* En-tête quand le menu est ouvert : clair sur fond noir, bouton en croix.
+   (backdrop-filter / transform créeraient un cadre pour le menu « fixed ») */
+body.menu-open { overflow: hidden; }
+body.menu-open #site-header {
+  color: #fff; background: transparent !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  transform: none !important; border-bottom-color: transparent !important;
+}
+body.menu-open #site-header .brand-mark,
+body.menu-open #site-header .nav-icon { color: #fff; }
+body.menu-open #site-header #cart-count { background: #fff; color: #0a0a0a; }
+body.menu-open #site-header .scroll-progress { opacity: 0; }
+#menu-toggle span { transition: transform .35s var(--ease-smooth), opacity .2s ease, width .3s ease; transform-origin: center; }
+body.menu-open #menu-toggle span { background: #fff; }
+body.menu-open #menu-toggle span:nth-child(1) { transform: translateY(6.5px) rotate(45deg); }
+body.menu-open #menu-toggle span:nth-child(2) { opacity: 0; }
+body.menu-open #menu-toggle span:nth-child(3) { transform: translateY(-6.5px) rotate(-45deg); }
+#menu-toggle { min-width: 44px; min-height: 44px; justify-content: center; align-items: flex-start; }
+
+/* --- Boutons flottants ---------------------------------------- */
+.whatsapp-float { bottom: calc(20px + env(safe-area-inset-bottom)); transition: opacity .3s ease, transform .3s ease; }
+.to-top { bottom: calc(24px + env(safe-area-inset-bottom)); }
+body.modal-open .whatsapp-float, body.modal-open .to-top,
+body.menu-open .whatsapp-float, body.menu-open .to-top { opacity: 0 !important; pointer-events: none !important; }
+
+@media (max-width: 768px) {
+  .whatsapp-float { width: 52px; height: 52px; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+  /* --- Collection : barre de filtres compacte ------------------- */
+  .catalog-toolbar {
+    padding-top: 10px !important; padding-bottom: 10px !important;
+    margin-bottom: 18px !important; gap: 10px !important;
+    margin-left: -24px; margin-right: -24px; padding-left: 0; padding-right: 0;
+    border-left: 0; border-right: 0;
+  }
+  #filter-pills {
+    flex-wrap: nowrap !important; overflow-x: auto; width: 100%;
+    padding: 2px 24px; scroll-padding: 0 24px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 28px), transparent 100%);
+  }
+  #filter-pills::-webkit-scrollbar { display: none; }
+  #filter-pills .pill { flex-shrink: 0; min-height: 38px; white-space: nowrap; }
+  .catalog-toolbar > .flex.items-center.gap-3 { width: 100%; padding: 0 24px; }
+  .catalog-toolbar > .flex.items-center.gap-3 > .relative { flex: 1; }
+  #search-input { width: 100% !important; }
+  #results-meta { margin-bottom: 14px; }
+
+  /* --- Cartes produit ------------------------------------------- */
+  .product-grid { gap: 22px 12px !important; }
+  .product-card, .product-info { min-width: 0; }
+  .product-category { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 9.5px; }
+  .product-title {
+    font-size: 14.5px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .btn-add-cart { min-height: 42px; padding: 10px 8px; font-size: 10.5px; letter-spacing: .1em; gap: 6px; }
+  .btn-add-cart svg { width: 15px; height: 15px; }
+  .stock-indicator { font-size: 10.5px; }
+  .product-badge { top: 8px; left: 8px; font-size: 8.5px; padding: 4px 7px; }
+
+  /* --- Formulaires : 16 px évite le zoom automatique d'iOS -------- */
+  input, select, textarea { font-size: 16px !important; }
+  .field-input, .field-input-dark { min-height: 46px; }
+  button[type="submit"] { min-height: 48px; }
+
+  /* --- Sections : marges adaptées --------------------------------- */
+  .brand-statement { padding: 84px 0 76px; }
+  .signature, .implantations, .cta-band { padding-top: 80px; padding-bottom: 80px; }
+  .section-head { margin-bottom: 26px; }
+  .editorial { padding-bottom: 80px; }
+  .editorial-row { padding: 0 20px; }
+  .editorial-text p { font-size: 14.5px; }
+  .figures { padding: 64px 0; }
+
+  /* Pied de page : liens plus faciles à toucher */
+  footer ul li a { display: inline-block; padding: 6px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu .mobile-link, .mobile-menu:not(.hidden) { animation: none; opacity: 1; transform: none; }
+}

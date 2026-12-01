@@ -2,38 +2,18 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="light only">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0a0a0a">
 <title>{% block title %}Maria Bag — Fabricant de sacs en Algérie{% endblock %}</title>
 <meta name="description" content="{% block description %}Maria Bag conçoit et fabrique en Algérie des sacs à dos, cartables, cabas, sacs à main, trousses et sacs de voyage. Vente en gros et créations sur mesure.{% endblock %}">
 
+<link rel="preconnect" href="https://catalogue-maria.onrender.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        colors: {
-          ivory:    '#FFFFFF',
-          paper:    '#FAFAFA',
-          charcoal: '#0D0D0D',
-          leather:  '#000000',
-          brass:    '#2A2A2A',
-          stone:    '#C7C7C7',
-          bordeaux: '#5B2A2E',
-        },
-        fontFamily: {
-          display: ['"Cormorant Garamond"', 'serif'],
-          body: ['"Jost"', 'sans-serif'],
-        },
-      }
-    }
-  }
-</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/tailwind.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="bg-ivory text-charcoal font-body antialiased page-{{ page|default('home') }}">
@@ -95,7 +75,7 @@
 <!-- ============================================================ -->
 <header id="site-header" class="fixed top-0 inset-x-0 z-40 transition-all duration-500 border-b border-charcoal/0">
   <div class="max-w-7xl mx-auto px-6 lg:px-10 flex items-center justify-between h-20">
-    <button id="menu-toggle" class="lg:hidden flex flex-col gap-[5px] w-7" aria-label="Ouvrir le menu">
+    <button id="menu-toggle" class="lg:hidden flex flex-col gap-[5px] w-7" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="mobile-menu">
       <span class="h-[1.5px] bg-charcoal w-full"></span>
       <span class="h-[1.5px] bg-charcoal w-5"></span>
       <span class="h-[1.5px] bg-charcoal w-full"></span>
@@ -129,13 +109,23 @@
   <span id="scroll-progress" class="scroll-progress" aria-hidden="true"></span>
 
   <!-- menu mobile -->
-  <div id="mobile-menu" class="lg:hidden hidden bg-paper border-t border-charcoal/10 px-6 py-6 flex flex-col gap-5 font-body text-sm tracking-[0.12em] uppercase">
-    <a href="/" class="mobile-link">Accueil</a>
-    <a href="/collection" class="mobile-link">Collection</a>
-    <a href="/collection?tri=newest" class="mobile-link">Nouveautés</a>
-    <a href="/sur-mesure" class="mobile-link">Sur-mesure</a>
-    <a href="/maison" class="mobile-link">Maison</a>
-    <a href="/contact" class="mobile-link">Contact</a>
+  <!-- Menu mobile plein écran (voir initHeader) -->
+  <div id="mobile-menu" class="mobile-menu lg:hidden hidden" aria-hidden="true">
+    <nav class="mobile-menu-nav" aria-label="Menu principal">
+      <a href="/" class="mobile-link" style="--i:0">Accueil</a>
+      <a href="/collection" class="mobile-link" style="--i:1">Collection</a>
+      <a href="/collection?tri=newest" class="mobile-link" style="--i:2">Nouveautés</a>
+      <a href="/sur-mesure" class="mobile-link" style="--i:3">Sur mesure</a>
+      <a href="/maison" class="mobile-link" style="--i:4">La Maison</a>
+      <a href="/contact" class="mobile-link" style="--i:5">Contact</a>
+    </nav>
+    <div class="mobile-menu-foot">
+      <p>Vente en gros dès 7 pièces &middot; Paiement à la livraison</p>
+      <div class="mobile-menu-actions">
+        <a href="tel:+213549691654" class="mm-btn">Appeler</a>
+        <a href="https://wa.me/213549691654" target="_blank" rel="noopener" class="mm-btn mm-btn--solid">WhatsApp</a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -320,7 +310,6 @@
   </svg>
 </a>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>
