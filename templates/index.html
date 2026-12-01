@@ -38,12 +38,16 @@
 </head>
 <body class="bg-ivory text-charcoal font-body antialiased">
 
-<!-- Rideau d'introduction (1re visite de la session, voir initIntro) -->
+<!-- Écran d'entrée : marque espacée qui apparaît en fondu sur fond noir,
+     puis se dissout pendant que la page se dévoile (voir initIntro).
+     Un clic ou une touche le passe. -->
 <div id="intro" class="intro" aria-hidden="true">
-  <p class="intro-word font-display">
-    <span style="--i:0">M</span><span style="--i:1">A</span><span style="--i:2">R</span><span style="--i:3">I</span><span style="--i:4">A</span><span class="intro-gap"></span><span style="--i:5">B</span><span style="--i:6">A</span><span style="--i:7">G</span>
-  </p>
-  <span class="intro-bar"></span>
+  <div class="intro-glow"></div>
+  <div class="intro-mark">
+    <p class="intro-word font-display">MARIA&nbsp;BAG</p>
+    <span class="intro-rule"></span>
+    <p class="intro-sub">Maison de maroquinerie</p>
+  </div>
 </div>
 
 <!-- Retour en haut avec anneau de progression du défilement -->

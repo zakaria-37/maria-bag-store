@@ -1650,31 +1650,74 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
    EXPÉRIENCE — intro, en-tête, hero, vitrine, micro-animations
    ============================================================ */
 
-/* Rideau d'introduction */
+/* Écran d'entrée — fond noir, marque espacée en fondu doré, puis
+   dissolution pendant que la page se dévoile depuis le noir. */
 .intro {
   position: fixed; inset: 0; z-index: 2000;
-  background: var(--charcoal); color: var(--ivory);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  transition: transform 1s cubic-bezier(.76,0,.24,1);
+  background: #050505;
+  display: flex; align-items: center; justify-content: center;
+  transition: opacity 1.1s cubic-bezier(.4,0,.2,1), visibility 0s linear 1.1s;
+  cursor: pointer;
 }
-.intro.is-leaving { transform: translateY(-100%); }
-.intro-word { font-size: clamp(40px, 8vw, 88px); letter-spacing: .08em; display: flex; overflow: hidden; }
-.intro-word span {
-  display: inline-block;
-  transform: translateY(110%);
-  animation: introLetter .8s var(--ease-smooth) forwards;
-  animation-delay: calc(var(--i) * 55ms + 100ms);
+.intro.is-leaving { opacity: 0; visibility: hidden; }
+.intro-glow {
+  position: absolute; left: 50%; top: 50%;
+  width: 60vmax; height: 60vmax;
+  transform: translate(-50%, -50%) scale(.6);
+  background: radial-gradient(circle, rgba(201,169,110,.14) 0%, transparent 60%);
+  opacity: 0;
+  animation: introGlow 2.6s ease-out .2s forwards;
 }
-.intro-gap { width: .35em; }
-@keyframes introLetter { to { transform: translateY(0); } }
-.intro-bar { width: 120px; height: 1px; background: rgba(255,255,255,.18); position: relative; overflow: hidden; }
-.intro-bar::after {
-  content: ""; position: absolute; inset: 0; background: var(--ivory);
-  transform: scaleX(0); transform-origin: left;
-  animation: introBar 1.1s cubic-bezier(.65,0,.35,1) .15s forwards;
+@keyframes introGlow { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.intro-mark {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center;
+  transition: opacity .8s ease, transform 1.1s cubic-bezier(.4,0,.2,1), filter 1s ease;
 }
-@keyframes introBar { to { transform: scaleX(1); } }
+.intro.is-leaving .intro-mark { opacity: 0; transform: scale(1.12); filter: blur(6px); }
+.intro-word {
+  margin: 0;
+  font-size: clamp(22px, 3.2vw, 34px);
+  font-weight: 400;
+  color: #C9A96E;
+  letter-spacing: .9em;
+  padding-left: .9em; /* compense l'espacement final pour rester centré */
+  white-space: nowrap;
+  opacity: 0;
+  filter: blur(8px);
+  animation: introWord 1.8s cubic-bezier(.19,1,.22,1) .25s forwards;
+}
+@keyframes introWord {
+  to { opacity: 1; filter: blur(0); letter-spacing: .55em; padding-left: .55em; }
+}
+.intro-rule {
+  display: block; width: 72px; height: 1px; margin: 18px 0 14px;
+  background: linear-gradient(90deg, transparent, #C9A96E, transparent);
+  transform: scaleX(0);
+  animation: introRule 1.2s cubic-bezier(.65,0,.35,1) .9s forwards;
+}
+@keyframes introRule { to { transform: scaleX(1); } }
+.intro-sub {
+  margin: 0;
+  font-size: 9px; letter-spacing: .5em; text-transform: uppercase;
+  padding-left: .5em;
+  color: rgba(201,169,110,.7);
+  opacity: 0;
+  animation: introSub 1.2s ease 1.15s forwards;
+}
+@keyframes introSub { to { opacity: 1; } }
 body.intro-running { overflow: hidden; }
+
+/* La page « sort du noir » : léger zoom arrière + fondu du hero */
+body.intro-running #top,
+body.intro-running #site-header { opacity: 0; }
+#top { transition: opacity 1.2s ease .15s; }
+body.intro-done #top .hero-texture,
+body.intro-done #hero-showcase { animation: heroEmerge 1.8s cubic-bezier(.19,1,.22,1) both; }
+@keyframes heroEmerge {
+  from { transform: scale(1.06); filter: brightness(.6); }
+  to   { transform: scale(1); filter: brightness(1); }
+}
 
 /* Les animations d'entrée du hero attendent la fin du rideau */
 .hero-in, .hero-title .line-inner { animation-play-state: paused; }
@@ -1682,7 +1725,7 @@ body.is-loaded .hero-in,
 body.is-loaded .hero-title .line-inner { animation-play-state: running; }
 
 /* En-tête : se cache en descendant, revient en remontant */
-#site-header { transition: transform .5s var(--ease-smooth), background .4s ease, border-color .4s ease; }
+#site-header { transition: transform .5s var(--ease-smooth), background .4s ease, border-color .4s ease, opacity 1.2s ease .15s; }
 #site-header.is-hidden { transform: translateY(-100%); }
 .catalog-toolbar { transition: top .5s var(--ease-smooth); }
 body.header-hidden .catalog-toolbar { top: 0; }

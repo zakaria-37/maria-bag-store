@@ -245,26 +245,33 @@
   const finePointer = () =>
     !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
 
-  // Rideau d'introduction : affiché une seule fois par session, puis
-  // retiré du DOM. Le stockage peut être indisponible (navigation privée).
+  // Écran d'entrée : la marque apparaît sur fond noir, puis se dissout
+  // pendant que la page sort du noir. Joué à chaque chargement de la page
+  // d'accueil ; un clic ou une touche le passe immédiatement.
   function initIntro() {
     const intro = $("#intro");
-    if (!intro) return;
-    let seen = false;
-    try { seen = sessionStorage.getItem("mb_intro") === "1"; } catch { /* ignoré */ }
-    if (seen || prefersReducedMotion()) {
-      intro.remove();
-      document.body.classList.add("is-loaded");
+    const body = document.body;
+    if (!intro || prefersReducedMotion()) {
+      if (intro) intro.remove();
+      body.classList.add("is-loaded");
       return;
     }
-    try { sessionStorage.setItem("mb_intro", "1"); } catch { /* ignoré */ }
-    document.body.classList.add("intro-running");
-    setTimeout(() => {
+    body.classList.add("intro-running");
+
+    let done = false;
+    function leave() {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
       intro.classList.add("is-leaving");
-      document.body.classList.remove("intro-running");
-      document.body.classList.add("is-loaded");
-    }, 1300);
-    setTimeout(() => intro.remove(), 2300);
+      body.classList.remove("intro-running");
+      body.classList.add("is-loaded", "intro-done");
+      document.removeEventListener("keydown", leave);
+      setTimeout(() => intro.remove(), 1200);
+    }
+    const timer = setTimeout(leave, 2500);
+    intro.addEventListener("click", leave);
+    document.addEventListener("keydown", leave);
   }
 
   // Un seul écouteur de défilement (limité à 1 calcul par frame) pour :
