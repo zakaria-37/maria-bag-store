@@ -362,84 +362,75 @@
   }
 
   /* ------------------------------------------------------------ */
-  /* Vitrine du Hero : produits en vedette qui défilent             */
+  /* Hero : alignement de produits en vedette (façon vitrine)       */
   /* ------------------------------------------------------------ */
-  let heroShowcaseReady = false;
-  function renderHeroShowcase() {
-    const wrap = $("#hero-showcase");
-    if (!wrap || heroShowcaseReady) return;
+  // Un modèle en vedette par catégorie, dans cet ordre, jusqu'à 4.
+  const HERO_CATEGORY_ORDER = ["backpacks", "handbags", "travel", "totes", "satchels", "coolers", "pouches", "messengers", "firstaid"];
+  let heroLineupReady = false;
+  function renderHeroLineup() {
+    const wrap = $("#hero-lineup");
+    if (!wrap || heroLineupReady) return;
     const withPhotos = state.products.filter((p) => p.images && p.images.length);
-    if (!withPhotos.length) return; // le logo reste affiché
-    heroShowcaseReady = true;
+    if (!withPhotos.length) return;
+    heroLineupReady = true;
 
-    const picks = [
-      ...withPhotos.filter((p) => p.featured),
-      ...withPhotos.filter((p) => !p.featured),
-    ].slice(0, 5);
+    const picks = [];
+    HERO_CATEGORY_ORDER.forEach((cat) => {
+      if (picks.length >= 4) return;
+      const p = withPhotos.find((x) => x.category === cat && x.featured)
+        || withPhotos.find((x) => x.category === cat);
+      if (p) picks.push(p);
+    });
+    withPhotos.forEach((p) => { if (picks.length < 4 && !picks.includes(p)) picks.push(p); });
 
-    wrap.innerHTML = `
-      <div class="hero-stage">
-        ${picks.map((p, i) => `
-          <button type="button" class="hero-slide${i === 0 ? " is-active" : ""}" data-open-product="${p.id}" aria-label="Voir ${p.name}">
-            <span class="hero-slide-media">
-              <img src="${productImageURL(p)}" alt="${p.name}" ${i === 0 ? "" : 'loading="lazy"'}>
-            </span>
-            <span class="hero-slide-tag">
-              <span class="hero-slide-cat">${CATEGORY_LABEL[p.category] || ""}</span>
-              <span class="hero-slide-name font-display">${p.name}</span>
-              <span class="hero-slide-price">${priceLabel(p)}</span>
-            </span>
-          </button>`).join("")}
-        <span class="hero-stage-ring" aria-hidden="true"></span>
-      </div>
-      ${picks.length > 1 ? `
-        <div class="hero-dots" role="tablist" aria-label="Produits en vedette">
-          ${picks.map((p, i) => `<button type="button" class="hero-dot${i === 0 ? " is-active" : ""}" data-idx="${i}" aria-label="${p.name}"><span></span></button>`).join("")}
-        </div>` : ""}
-    `;
+    wrap.innerHTML = picks.map((p, i) => `
+      <button type="button" class="hero-item" style="--i:${i};" data-id="${p.id}" tabindex="-1">
+        <span class="hero-item-media"><img src="${productImageURL(p)}" alt="" ${i < 2 ? "" : 'loading="lazy"'}></span>
+        <span class="hero-item-tag">
+          <span>${CATEGORY_LABEL[p.category] || ""}</span>
+          <strong>${p.name}</strong>
+          <em>${priceLabel(p)}</em>
+        </span>
+      </button>`).join("");
+    $$(".hero-item", wrap).forEach((b) => b.addEventListener("click", () => openProduct(Number(b.dataset.id))));
+    // Les photos se dévoilent ensemble, une fois chargées (ou après 1,5 s)
+    const imgs = $$("img", wrap);
+    let left = imgs.length;
+    const reveal = () => wrap.classList.add("is-ready");
+    imgs.forEach((img) => {
+      const done = () => { if (--left === 0) reveal(); };
+      if (img.complete) done(); else { img.addEventListener("load", done); img.addEventListener("error", done); }
+    });
+    setTimeout(reveal, 1500);
+  }
 
-    const slides = $$(".hero-slide", wrap);
-    const dots = $$(".hero-dot", wrap);
-    let idx = 0;
-    let timer = null;
-    const DURATION = 4200;
-
-    function go(n) {
-      slides[idx].classList.remove("is-active");
-      slides[idx].classList.add("is-leaving");
-      const prev = slides[idx];
-      setTimeout(() => prev.classList.remove("is-leaving"), 900);
-      idx = (n + slides.length) % slides.length;
-      slides[idx].classList.add("is-active");
-      dots.forEach((d, i) => d.classList.toggle("is-active", i === idx));
+  // Défilement du hero : la vitrine glisse plus lentement que la page et
+  // le texte central s'estompe ; l'en-tête reste clair sur fond sombre.
+  function initHeroScroll() {
+    const hero = $("#top");
+    const header = $("#site-header");
+    const lineup = $("#hero-lineup");
+    const center = $(".hero-center");
+    if (!hero || !header) return;
+    const motion = !prefersReducedMotion();
+    let ticking = false;
+    function update() {
+      ticking = false;
+      const y = window.scrollY;
+      const h = hero.offsetHeight;
+      header.classList.toggle("on-dark", y < h - 80);
+      if (!motion || y > h) return;
+      const t = y / h;
+      if (lineup) lineup.style.transform = `translate3d(0, ${y * 0.35}px, 0) scale(${1 + t * 0.06})`;
+      if (center) {
+        center.style.transform = `translate3d(0, ${y * 0.15}px, 0)`;
+        center.style.opacity = String(Math.max(0, 1 - t * 1.6));
+      }
     }
-    function play() {
-      if (slides.length < 2 || prefersReducedMotion()) return;
-      clearInterval(timer);
-      timer = setInterval(() => go(idx + 1), DURATION);
-      wrap.style.setProperty("--hero-duration", `${DURATION}ms`);
-      wrap.classList.add("is-playing");
-    }
-    function pause() { clearInterval(timer); wrap.classList.remove("is-playing"); }
-
-    dots.forEach((d) => d.addEventListener("click", () => { go(Number(d.dataset.idx)); play(); }));
-    slides.forEach((s) => s.addEventListener("click", () => openProduct(Number(s.dataset.openProduct))));
-    wrap.addEventListener("pointerenter", pause);
-    wrap.addEventListener("pointerleave", play);
-    document.addEventListener("visibilitychange", () => (document.hidden ? pause() : play()));
-    play();
-
-    // Léger effet de profondeur qui suit la souris
-    if (finePointer() && !prefersReducedMotion()) {
-      const stage = $(".hero-stage", wrap);
-      wrap.addEventListener("pointermove", (e) => {
-        const r = wrap.getBoundingClientRect();
-        const rx = ((e.clientY - r.top) / r.height - 0.5) * -8;
-        const ry = ((e.clientX - r.left) / r.width - 0.5) * 10;
-        stage.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
-      });
-      wrap.addEventListener("pointerleave", () => { stage.style.transform = ""; });
-    }
+    window.addEventListener("scroll", () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
   }
 
   // Anime les chiffres clés de la section "La Maison" (0 -> valeur) au
@@ -795,7 +786,7 @@
 
     renderProducts(filtered);
     renderCategoryCards();
-    renderHeroShowcase();
+    renderHeroLineup();
 
     const meta = $("#results-meta");
     if (meta) {
@@ -1659,6 +1650,7 @@
     initIntro();
     initHeader();
     initScrollFx();
+    initHeroScroll();
     initMagnetic();
     initRippleEffect();
     initScrollReveal();

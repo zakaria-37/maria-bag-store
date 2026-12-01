@@ -46,7 +46,7 @@
   <div class="intro-mark">
     <p class="intro-word font-display">MARIA&nbsp;BAG</p>
     <span class="intro-rule"></span>
-    <p class="intro-sub">Maison de maroquinerie</p>
+    <p class="intro-sub">Fabricant de sacs &middot; Alg&eacute;rie</p>
   </div>
 </div>
 
@@ -151,58 +151,32 @@
 <!-- ============================================================ -->
 <!-- HERO                                                          -->
 <!-- ============================================================ -->
-<section id="top" class="hero relative min-h-[100svh] flex items-center overflow-hidden pt-20">
-  <div class="absolute inset-0 hero-texture"></div>
-  <div class="hero-blob hero-blob--a" aria-hidden="true"></div>
-  <div class="hero-blob hero-blob--b" aria-hidden="true"></div>
+<section id="top" class="hero hero-eve" aria-label="Maria Bag">
+  <!-- Alignement de produits en vedette, rempli par main.js
+       (renderHeroLineup). Les photos sur fond blanc sont fondues
+       « en multiply » sur un mur de studio, puis assombries. -->
+  <div id="hero-lineup" class="hero-lineup" aria-hidden="true"></div>
+  <div class="hero-veil" aria-hidden="true"></div>
 
-  <div class="max-w-7xl mx-auto px-6 lg:px-10 w-full relative grid lg:grid-cols-12 gap-10 lg:gap-6 items-center">
-    <div class="lg:col-span-7 hero-copy">
-      <p class="eyebrow mb-6 hero-in" style="--d:.1s">Atelier fondé pour durer &mdash; maison depuis toujours</p>
-      <h1 class="hero-title font-display font-medium leading-[0.95] text-[15vw] sm:text-[9vw] lg:text-[6.2vw] tracking-tight">
-        <span class="line"><span class="line-inner" style="--d:.2s">Des objets faits</span></span>
-        <span class="line"><span class="line-inner" style="--d:.32s">pour être <span class="italic font-normal hero-accent">portés</span></span></span>
-        <span class="line"><span class="line-inner" style="--d:.44s">pendant des années.</span></span>
-      </h1>
-      <p class="mt-8 max-w-md text-[15px] leading-relaxed text-charcoal/70 hero-in" style="--d:.6s">
-        Maria Bag conçoit et fabrique des sacs à dos, sacs à main, cabas et sacs
-        de voyage en petites séries — et réalise des pièces sur mesure selon un
-        cahier des charges qui vous appartient entièrement.
-      </p>
-      <div class="mt-10 flex flex-wrap items-center gap-5 hero-in" style="--d:.72s">
-        <a href="#collections" class="btn-primary magnetic"><span>Découvrir la collection</span></a>
-        <a href="#custom" class="btn-ghost">Lancer une commande sur mesure →</a>
-      </div>
-      <ul class="hero-trust hero-in" style="--d:.85s">
-        <li>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
-          Paiement à la livraison
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
-          Réparation à vie
-        </li>
-        <li>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/></svg>
-          Vente en gros dès 7 pièces
-        </li>
-      </ul>
-    </div>
-
-    <!-- Vitrine : remplie par main.js avec les produits en vedette (photos
-         réelles). Le logo reste affiché tant qu'aucune photo n'est chargée. -->
-    <div class="lg:col-span-5 hero-in" style="--d:.35s">
-      <div id="hero-showcase" class="hero-showcase">
-        <div class="hero-showcase-fallback">
-          <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Maria Bag" class="brand-logo-animated">
-        </div>
-      </div>
+  <div class="hero-center">
+    <p class="hero-kicker hero-in" style="--d:.15s">Fabricant de sacs &middot; Alg&eacute;rie</p>
+    <h1 class="hero-brand font-display">MARIA BAG</h1>
+    <span class="hero-rule hero-in" style="--d:.55s" aria-hidden="true"></span>
+    <p class="hero-tagline font-display hero-in" style="--d:.7s">Pens&eacute;s pour durer. Fabriqu&eacute;s pour vous.</p>
+    <div class="hero-actions hero-in" style="--d:.9s">
+      <a href="#catalog" class="hero-btn magnetic"><span>D&eacute;couvrir la collection</span></a>
+      <a href="#custom" class="hero-link">Commande sur mesure &rarr;</a>
     </div>
   </div>
 
-  <a href="#collections" class="hero-scroll hidden sm:flex" aria-label="Défiler vers les collections">
-    <span class="w-px h-10 bg-charcoal/30 scroll-line"></span>
-    <span class="text-[10px] tracking-[0.3em] uppercase">Défiler</span>
+  <ul class="hero-strip hero-in" style="--d:1.1s">
+    <li>Vente en gros d&egrave;s 7 pi&egrave;ces</li>
+    <li>Paiement &agrave; la livraison</li>
+    <li>Plus de 100 mod&egrave;les</li>
+  </ul>
+
+  <a href="#collections" class="hero-scroll" aria-label="D&eacute;filer vers les collections">
+    <span class="scroll-line"></span>
   </a>
 </section>
 
