@@ -284,11 +284,14 @@
   function initIntro() {
     const intro = $("#intro");
     const body = document.body;
-    if (!intro || prefersReducedMotion()) {
+    let seen = false;
+    try { seen = sessionStorage.getItem("mb_intro") === "1"; } catch { /* stockage indisponible */ }
+    if (!intro || seen || prefersReducedMotion()) {
       if (intro) intro.remove();
       body.classList.add("is-loaded");
       return;
     }
+    try { sessionStorage.setItem("mb_intro", "1"); } catch { /* ignoré */ }
     body.classList.add("intro-running");
 
     let done = false;
@@ -402,6 +405,42 @@
       if (img.complete) done(); else { img.addEventListener("load", done); img.addEventListener("error", done); }
     });
     setTimeout(reveal, 1500);
+  }
+
+  // Visuels éditoriaux de l'accueil : photo d'un modèle en vedette de la
+  // catégorie indiquée par data-studio, posée sur le mur de studio.
+  function renderStudioImages() {
+    $$("[data-studio]").forEach((el) => {
+      if (el.dataset.filled) return;
+      const cat = el.dataset.studio;
+      const p = state.products.find((x) => x.category === cat && x.featured && x.images && x.images.length)
+        || state.products.find((x) => x.category === cat && x.images && x.images.length);
+      if (!p) return;
+      el.dataset.filled = "1";
+      el.innerHTML = `<img src="${productImageURL(p)}" alt="${p.name}" loading="lazy">`;
+    });
+  }
+
+  // Pièces signatures : modèles en vedette (avec prix) non montrés dans le hero.
+  let signatureReady = false;
+  function renderSignature() {
+    const grid = $("#signature-grid");
+    if (!grid || signatureReady || !state.products.length) return;
+    signatureReady = true;
+    const inHero = new Set($$("#hero-lineup [data-id]").map((b) => Number(b.dataset.id)));
+    const pool = state.products.filter((p) => p.images && p.images.length && hasPrice(p) && !inHero.has(p.id));
+    const picks = [...pool.filter((p) => p.featured), ...pool.filter((p) => !p.featured)].slice(0, 4);
+    grid.innerHTML = picks.map((p, i) => `
+      <button type="button" class="signature-card reveal-onscroll" data-id="${p.id}">
+        <span class="signature-media studio"><img src="${productImageURL(p)}" alt="${p.name}" loading="lazy"></span>
+        <span class="signature-cat">${CATEGORY_LABEL[p.category] || ""}</span>
+        <span class="signature-name font-display">${p.name}</span>
+        <span class="signature-price">${priceLabel(p)}</span>
+      </button>`).join("");
+    $$(".signature-card", grid).forEach((c, i) => {
+      c.addEventListener("click", () => openProduct(Number(c.dataset.id)));
+      observeReveal(c, i * 0.08);
+    });
   }
 
   // Défilement du hero : la vitrine glisse plus lentement que la page et
@@ -651,15 +690,15 @@
       const imgUrl = sample ? productImageURL(sample, 600, 750) : null;
       const tone = toneFor(cat.slug);
       return `
-        <button class="category-card reveal-onscroll" onclick="filterByCategory('${cat.slug}');document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">
+        <a class="category-card reveal-onscroll" href="/collection?cat=${cat.slug}">
           <div class="relative w-full pt-[133%]">
             ${productImgTag(sample || { category: cat.slug, color: "Sable", image_seed: cat.slug }, 600, 800)}
           </div>
           <div class="category-card-label">
             <h3 class="font-display text-2xl leading-tight">${cat.label}</h3>
-            <span class="category-card-cta">Voir la sélection <span aria-hidden="true">→</span></span>
+            <span class="category-card-cta">${cat.count ? `${cat.count} modèle${cat.count > 1 ? "s" : ""}` : "Voir la sélection"} <span aria-hidden="true">→</span></span>
           </div>
-        </button>
+        </a>
       `;
     }).join("");
     $$(".category-card", wrap).forEach((c, i) => observeReveal(c, i * 0.08));
@@ -670,7 +709,7 @@
   /* ------------------------------------------------------------ */
   function initFilterBar() {
     // Les pastilles de catégorie utilisent data-cat="..." (pas data-filter)
-    // et les classes pill / pill-active (pas .active) dans index.html.
+    // et les classes pill / pill-active (pas .active) dans le gabarit.
     const filters = $$("#filter-pills [data-cat]");
     filters.forEach((f) => f.addEventListener("click", () => {
       const val = f.getAttribute("data-cat");
@@ -679,7 +718,7 @@
       f.classList.add("pill-active");
     }));
 
-    // L'input de recherche s'appelle #search-input dans index.html.
+    // L'input de recherche s'appelle #search-input dans le gabarit.
     const search = $("#search-input");
     if (search) {
       search.addEventListener("input", (e) => {
@@ -697,6 +736,25 @@
         fetchProducts();
       });
     }
+  }
+
+  // /collection?cat=backpacks&tri=newest — utilisé par les liens de
+  // l'accueil, du menu et du pied de page.
+  function applyUrlFilters() {
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get("cat");
+    const sort = params.get("tri");
+    if (cat && $(`#filter-pills [data-cat="${cat}"]`)) {
+      state.activeCategory = cat;
+      $$("#filter-pills [data-cat]").forEach((x) => x.classList.toggle("pill-active", x.dataset.cat === cat));
+    }
+    const sortSelect = $("#sort-select");
+    if (sort && sortSelect && [...sortSelect.options].some((o) => o.value === sort)) {
+      state.sort = sort;
+      sortSelect.value = sort;
+    }
+    const subject = $('#contact-form [name="subject"]');
+    if (subject && params.get("sujet")) subject.value = params.get("sujet");
   }
 
   function filterByCategory(slug) {
@@ -787,6 +845,8 @@
     renderProducts(filtered);
     renderCategoryCards();
     renderHeroLineup();
+    renderStudioImages();
+    renderSignature();
 
     const meta = $("#results-meta");
     if (meta) {
@@ -866,7 +926,7 @@
             </svg>
             <span class="btn-add-cart-label">Ajouter au panier</span>
           </button>` : `
-          <a href="#contact" class="btn-add-cart" data-ask-price="${p.name}">
+          <a href="/contact" class="btn-add-cart" data-ask-price="${p.name}">
             <span class="btn-add-cart-label">Demander le prix</span>
           </a>`}
           <p class="stock-indicator ${inStock ? "" : "stock-indicator--on-order"}">
@@ -887,8 +947,13 @@
       e.preventDefault();
       e.stopPropagation();
       closeModal("#product-modal");
+      const text = `Demande de prix — ${link.dataset.askPrice}`;
       const subject = $('#contact-form [name="subject"]');
-      if (subject) subject.value = `Demande de prix — ${link.dataset.askPrice}`;
+      if (!subject) {
+        window.location.href = `/contact?sujet=${encodeURIComponent(text)}#contact`;
+        return;
+      }
+      subject.value = text;
       const target = $("#contact");
       if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
     });
@@ -897,7 +962,7 @@
   /* ------------------------------------------------------------ */
   /* Délégation de clic sur la grille produits                       */
   /* ------------------------------------------------------------ */
-  // #product-grid est un conteneur STATIQUE (présent dans index.html dès
+  // #product-grid est un conteneur STATIQUE (présent dans le gabarit dès
   // le chargement de la page) : on lui attache UN SEUL écouteur, une seule
   // fois, plutôt que de ré-attacher un addEventListener sur chaque carte
   // à chaque re-rendu (filtre, recherche, tri). Les cartes, elles, sont
@@ -1134,7 +1199,7 @@
         ${hasPrice(p) ? "" : `
           <div class="pm-ask">
             <p>Le prix de ce modèle est communiqué sur demande (vente en gros).</p>
-            <a href="#contact" class="btn-primary" data-ask-price="${p.name}"><span>Demander le prix</span></a>
+            <a href="/contact" class="btn-primary" data-ask-price="${p.name}"><span>Demander le prix</span></a>
           </div>`}
         <p class="pm-label"${hasPrice(p) ? "" : " hidden"}>Quantité</p>
         <div class="modal-cta-row"${hasPrice(p) ? "" : " hidden"}>
@@ -1194,7 +1259,7 @@
 
     // — Injecter le HTML en PREMIER pour que les éléments existent dans le DOM —
     // IMPORTANT : on injecte dans #product-modal-content (la zone interne
-    // prévue dans index.html), JAMAIS dans #product-modal lui-même.
+    // prévue dans le gabarit), JAMAIS dans #product-modal lui-même.
     // #product-modal contient aussi l'overlay assombri (data-close-modal)
     // et le cadre centré (.modal-panel) : les écraser avec innerHTML
     // supprimait le fond assombri et le centrage, ce qui provoquait
@@ -1666,6 +1731,7 @@
     initSimpleForm("contact-form", API.contact, "contact-status");
     initSimpleForm("newsletter-form", API.newsletter, "newsletter-status");
 
+    applyUrlFilters();
     loadCategories();
     fetchProducts();
   });

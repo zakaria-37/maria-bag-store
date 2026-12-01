@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}La Collection — Maria Bag{% endblock %}
+{% block description %}Plus de 100 modèles Maria Bag : sacs à dos, cartables PC, cabas, sacs à main, trousses, sacs isothermes et de voyage. Vente en gros dès 7 pièces.{% endblock %}
+{% block content %}
+<section id="top" class="page-hero">
+  <div class="page-hero-inner">
+    <p class="hero-kicker hero-in" style="--d:.05s">Vente en gros &middot; dès 7 pièces</p>
+    <h1 class="page-hero-title font-display hero-in" style="--d:.15s">La Collection</h1>
+    <span class="hero-rule hero-in" style="--d:.3s" aria-hidden="true"></span>
+    <p class="page-hero-sub hero-in" style="--d:.4s">Plus de cent modèles fabriqués par Maria Bag. Filtrez par famille, ouvrez une fiche, composez votre commande.</p>
+  </div>
+</section>
+
+<section id="catalog" class="max-w-7xl mx-auto px-6 lg:px-10 pt-10 pb-24">
+  <div class="catalog-toolbar sticky top-20 z-20 py-4 mb-10 flex flex-wrap items-center gap-4 justify-between">
+    <div id="filter-pills" class="flex flex-wrap gap-2 text-[12px] tracking-[0.08em] uppercase">
+      <button data-cat="all" class="pill pill-active">Tout</button>
+      <button data-cat="backpacks" class="pill">Sacs à dos</button>
+      <button data-cat="handbags" class="pill">Sacs à main</button>
+      <button data-cat="totes" class="pill">Cabas</button>
+      <button data-cat="satchels" class="pill">Cartables</button>
+      <button data-cat="pouches" class="pill">Trousses</button>
+      <button data-cat="coolers" class="pill">Isothermes</button>
+      <button data-cat="travel" class="pill">Voyage</button>
+      <button data-cat="messengers" class="pill">Sacoches</button>
+      <button data-cat="firstaid" class="pill">Premiers secours</button>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div class="relative" id="recherche">
+        <input id="search-input" type="text" placeholder="Rechercher dans le catalogue…"
+          class="bg-transparent border-b border-charcoal/25 focus:border-charcoal outline-none text-sm py-1.5 pr-6 w-40 sm:w-56 transition-colors placeholder:text-charcoal/40">
+      </div>
+      <select id="sort-select" class="bg-transparent border-b border-charcoal/25 focus:border-charcoal outline-none text-[12px] tracking-[0.08em] uppercase py-1.5 cursor-pointer">
+        <option value="featured">En vedette</option>
+        <option value="newest">Nouveautés</option>
+        <option value="price_asc">Prix croissant</option>
+        <option value="price_desc">Prix décroissant</option>
+        <option value="rating">Mieux notés</option>
+      </select>
+    </div>
+  </div>
+
+  <div id="results-meta" class="text-[12px] tracking-[0.1em] uppercase text-charcoal/50 mb-6"></div>
+
+  <div id="product-grid" class="product-grid">
+    <!-- fiches produit injectées par JS -->
+  </div>
+
+  <div id="empty-state" class="hidden text-center py-24">
+    <p class="font-display text-2xl mb-2">Aucune pièce ne correspond à cette recherche.</p>
+    <p class="text-sm text-charcoal/60">Essayez un autre mot-clé, ou réinitialisez vos filtres.</p>
+  </div>
+</section>
+{% endblock %}

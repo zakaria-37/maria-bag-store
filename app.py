@@ -399,9 +399,25 @@ def row_to_product(row):
 
 # ── Pages publiques ──────────────────────────────────────────────────────────
 
-@app.route("/")
-def index():
-    return render_template("index.html")
+# ── Pages du site ─────────────────────────────────────────────────────────────
+# Chaque page étend templates/base.html (en-tête, pied de page, panier).
+SITE_PAGES = {
+    "/":           ("home.html",       "home"),
+    "/collection": ("collection.html", "collection"),
+    "/sur-mesure": ("sur-mesure.html", "sur-mesure"),
+    "/maison":     ("maison.html",     "maison"),
+    "/contact":    ("contact.html",    "contact"),
+}
+
+
+def _make_page_view(template, page):
+    def view():
+        return render_template(template, page=page)
+    return view
+
+
+for _path, (_template, _page) in SITE_PAGES.items():
+    app.add_url_rule(_path, f"page_{_page.replace('-', '_')}", _make_page_view(_template, _page))
 
 
 # ── API — Catalogue ──────────────────────────────────────────────────────────
@@ -748,7 +764,7 @@ def not_found(e):
         return jsonify({"error": str(e.description)}), 404
     if request.path.startswith("/admin"):
         return jsonify({"error": "Page introuvable."}), 404
-    return render_template("index.html"), 200
+    return render_template("home.html", page="home"), 404
 
 
 @app.errorhandler(500)

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Contact — Maria Bag{% endblock %}
+{% block description %}Contactez Maria Bag : commandes en gros, demandes de prix, sur mesure. Atelier à Château Rouge, Les Eucalyptus, Alger.{% endblock %}
+{% block content %}
+<section id="top" class="page-hero">
+  <div class="page-hero-inner">
+    <p class="hero-kicker hero-in" style="--d:.05s">Une question, une commande ?</p>
+    <h1 class="page-hero-title font-display hero-in" style="--d:.15s">Contact</h1>
+    <span class="hero-rule hero-in" style="--d:.3s" aria-hidden="true"></span>
+    <p class="page-hero-sub hero-in" style="--d:.4s">Écrivez-nous ou appelez-nous : un membre de l'équipe vous répond sous un jour ouvré.</p>
+  </div>
+</section>
+
+<section id="contact" class="max-w-7xl mx-auto px-6 lg:px-10 py-28 grid lg:grid-cols-12 gap-14">
+  <div class="lg:col-span-5 reveal-onscroll">
+    <p class="eyebrow mb-4">Nous contacter</p>
+    <h2 class="font-display text-4xl sm:text-5xl leading-tight mb-6">Des questions avant de commander ?</h2>
+    <p class="text-[15px] leading-relaxed text-charcoal/70 mb-8">Tailles, revente en gros, réparations ou presse — écrivez-nous
+      directement et un membre de l'équipe vous répondra sous un jour ouvré.</p>
+
+    <div class="space-y-3 text-sm text-charcoal/70 mb-10">
+      <p>atelier@mariabag.com</p>
+      <p><a href="tel:+213550575093" class="hover:text-charcoal">+213 (0)5 50 57 50 93</a></p>
+      <p>Château Rouge, Les Eucalyptus, Alger, Algérie</p>
+      <p class="inline-flex items-center gap-2 text-charcoal/85 font-medium">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="shrink-0"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 8l10 6 10-6"/></svg>
+        Paiement à la livraison uniquement (Cash on Delivery)
+      </p>
+    </div>
+
+    <div class="border-t border-charcoal/15 pt-8" id="newsletter">
+      <p class="text-[12px] tracking-[0.14em] uppercase mb-3">Rejoindre la liste de diffusion</p>
+      <form id="newsletter-form" class="flex gap-3">
+        <input required type="email" name="email" placeholder="Votre email"
+          class="flex-1 bg-transparent border-b border-charcoal/30 focus:border-charcoal outline-none text-sm py-2">
+        <button type="submit" class="btn-ghost whitespace-nowrap">S'inscrire →</button>
+      </form>
+      <span id="newsletter-status" class="text-xs text-charcoal/50 block mt-2"></span>
+    </div>
+  </div>
+
+  <div class="lg:col-span-6 lg:col-start-7 reveal-onscroll">
+    <form id="contact-form" class="grid gap-5" novalidate>
+      <div>
+        <label class="field-label">Nom complet *</label>
+        <input required name="full_name" type="text" class="field-input" placeholder="Votre nom">
+      </div>
+      <div>
+        <label class="field-label">Email *</label>
+        <input required name="email" type="email" class="field-input" placeholder="vous@email.com">
+      </div>
+      <div>
+        <label class="field-label">Sujet</label>
+        <input name="subject" type="text" class="field-input" placeholder="De quoi s'agit-il ?">
+      </div>
+      <div>
+        <label class="field-label">Message *</label>
+        <textarea required name="message" rows="5" class="field-input" placeholder="Écrivez votre message…"></textarea>
+      </div>
+      <div class="flex items-center gap-4 pt-2">
+        <button type="submit" class="btn-primary">Envoyer le message</button>
+        <span id="contact-status" class="text-sm text-charcoal/60"></span>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Maria Bag — Fabricant de sacs en Algérie{% endblock %}
+{% block intro %}
+<!-- Écran d'entrée : marque espacée qui apparaît en fondu sur fond noir,
+     puis se dissout pendant que la page se dévoile (voir initIntro).
+     Un clic ou une touche le passe. -->
+<div id="intro" class="intro" aria-hidden="true">
+  <div class="intro-glow"></div>
+  <div class="intro-mark">
+    <p class="intro-word font-display">MARIA&nbsp;BAG</p>
+    <span class="intro-rule"></span>
+    <p class="intro-sub">Fabricant de sacs &middot; Alg&eacute;rie</p>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<section id="top" class="hero hero-eve" aria-label="Maria Bag">
+  <!-- Alignement de produits en vedette, rempli par main.js
+       (renderHeroLineup). Les photos sur fond blanc sont fondues
+       « en multiply » sur un mur de studio, puis assombries. -->
+  <div id="hero-lineup" class="hero-lineup" aria-hidden="true"></div>
+  <div class="hero-veil" aria-hidden="true"></div>
+
+  <div class="hero-center">
+    <p class="hero-kicker hero-in" style="--d:.15s">Fabricant de sacs &middot; Alg&eacute;rie</p>
+    <h1 class="hero-brand font-display">MARIA BAG</h1>
+    <span class="hero-rule hero-in" style="--d:.55s" aria-hidden="true"></span>
+    <p class="hero-tagline font-display hero-in" style="--d:.7s">Pens&eacute;s pour durer. Fabriqu&eacute;s pour vous.</p>
+    <div class="hero-actions hero-in" style="--d:.9s">
+      <a href="/collection" class="hero-btn magnetic"><span>D&eacute;couvrir la collection</span></a>
+      <a href="/sur-mesure" class="hero-link">Commande sur mesure &rarr;</a>
+    </div>
+  </div>
+
+  <ul class="hero-strip hero-in" style="--d:1.1s">
+    <li>Vente en gros d&egrave;s 7 pi&egrave;ces</li>
+    <li>Paiement &agrave; la livraison</li>
+    <li>Plus de 100 mod&egrave;les</li>
+  </ul>
+
+  <a href="#suite" class="hero-scroll" aria-label="D&eacute;filer vers les collections">
+    <span class="scroll-line"></span>
+  </a>
+</section>
+
+<div id="suite"></div>
+<!-- Bandeau défilant -->
+<div class="marquee-strip border-y border-charcoal/10 bg-charcoal text-ivory py-3 overflow-hidden">
+  <div class="marquee-track font-body text-[12px] tracking-[0.25em] uppercase whitespace-nowrap">
+    <span>Fabriqué à la main en petites séries</span><span class="mx-6">✦</span>
+    <span>Paiement à la livraison (Cash on Delivery)</span><span class="mx-6">✦</span>
+    <span>Garantie de réparation à vie</span><span class="mx-6">✦</span>
+    <span>Commandes sur mesure &amp; cadeaux d'entreprise</span><span class="mx-6">✦</span>
+    <span>Cuir pleine fleur &amp; toile cirée</span><span class="mx-6">✦</span>
+    <span>Fabriqué à la main en petites séries</span><span class="mx-6">✦</span>
+    <span>Paiement à la livraison (Cash on Delivery)</span><span class="mx-6">✦</span>
+    <span>Garantie de réparation à vie</span><span class="mx-6">✦</span>
+    <span>Commandes sur mesure &amp; cadeaux d'entreprise</span><span class="mx-6">✦</span>
+    <span>Cuir pleine fleur &amp; toile cirée</span><span class="mx-6">✦</span>
+  </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- LA MAISON EN UNE PHRASE                                       -->
+<!-- ============================================================ -->
+<section class="brand-statement">
+  <div class="max-w-5xl mx-auto px-6 lg:px-10 text-center reveal-onscroll">
+    <p class="eyebrow mb-8">La maison Maria Bag</p>
+    <p class="brand-statement-text font-display">
+      Depuis plus de vingt ans, Maria Bag dessine et fabrique en Algérie des sacs
+      pensés pour le quotidien &mdash; sacs à dos, cartables, cabas, sacs à main,
+      trousses et sacs de voyage &mdash; pour les revendeurs, les écoles et les entreprises.
+    </p>
+    <a href="/maison" class="link-arrow mt-10">Découvrir notre histoire <span aria-hidden="true">&rarr;</span></a>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- NOS UNIVERS (catégories)                                      -->
+<!-- ============================================================ -->
+<section id="collections" class="max-w-7xl mx-auto px-6 lg:px-10 pb-24">
+  <div class="section-head reveal-onscroll">
+    <div>
+      <p class="eyebrow mb-3">Nos univers</p>
+      <h2 class="font-display text-4xl sm:text-5xl">Une gamme complète</h2>
+    </div>
+    <a href="/collection" class="link-arrow">Toute la collection <span aria-hidden="true">&rarr;</span></a>
+  </div>
+  <div id="category-cards" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+    <!-- injecté par JS : liens vers /collection?cat=… -->
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- TROIS PORTES D'ENTRÉE : collection, sur mesure, vente en gros -->
+<!-- ============================================================ -->
+<section class="editorial">
+  <article class="editorial-row reveal-onscroll">
+    <a href="/collection" class="editorial-media studio" data-studio="backpacks" aria-label="Voir la collection"></a>
+    <div class="editorial-text">
+      <p class="eyebrow mb-4">01 &mdash; La collection</p>
+      <h2 class="font-display editorial-title">Plus de 100 modèles,<br>prêts à commander.</h2>
+      <p>Sacs à dos, cartables PC, cabas, sacs à main, trousses de toilette,
+        sacs isothermes : chaque modèle porte une référence, une couleur et un
+        prix de gros, et part de notre atelier.</p>
+      <a href="/collection" class="btn-primary mt-8"><span>Explorer la collection</span></a>
+    </div>
+  </article>
+
+  <article class="editorial-row editorial-row--reverse reveal-onscroll">
+    <a href="/sur-mesure" class="editorial-media studio studio--dark" data-studio="travel" aria-label="Commande sur mesure"></a>
+    <div class="editorial-text">
+      <p class="eyebrow mb-4">02 &mdash; Sur mesure &amp; entreprises</p>
+      <h2 class="font-display editorial-title">Votre logo, vos couleurs,<br>votre série.</h2>
+      <p>Cadeaux d'entreprise, sacs aux couleurs d'une école ou d'une marque,
+        modèle exclusif : décrivez votre projet, nous préparons un échantillon
+        avant de lancer la production.</p>
+      <a href="/sur-mesure" class="btn-primary mt-8"><span>Lancer un projet sur mesure</span></a>
+    </div>
+  </article>
+
+  <article class="editorial-row reveal-onscroll">
+    <a href="/collection" class="editorial-media studio" data-studio="totes" aria-label="Commander en gros"></a>
+    <div class="editorial-text">
+      <p class="eyebrow mb-4">03 &mdash; Vente en gros</p>
+      <h2 class="font-display editorial-title">Commander,<br>simplement.</h2>
+      <ol class="steps">
+        <li><strong>Choisissez vos modèles</strong><span>Dans la collection, plusieurs références et couleurs.</span></li>
+        <li><strong>À partir de 7 pièces</strong><span>Le minimum se calcule sur toute la commande, modèles cumulés.</span></li>
+        <li><strong>Payez à la livraison</strong><span>Vous réglez en espèces à la réception de votre colis.</span></li>
+      </ol>
+      <a href="/collection" class="btn-primary mt-8"><span>Commencer une commande</span></a>
+    </div>
+  </article>
+</section>
+
+<!-- ============================================================ -->
+<!-- PIÈCES SIGNATURES                                             -->
+<!-- ============================================================ -->
+<section class="signature">
+  <div class="max-w-7xl mx-auto px-6 lg:px-10">
+    <div class="section-head reveal-onscroll">
+      <div>
+        <p class="eyebrow mb-3">Sélection</p>
+        <h2 class="font-display text-4xl sm:text-5xl">Pièces signatures</h2>
+      </div>
+      <a href="/collection" class="link-arrow">Voir les 100+ modèles <span aria-hidden="true">&rarr;</span></a>
+    </div>
+    <div id="signature-grid" class="signature-grid"><!-- injecté par JS --></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- CHIFFRES                                                      -->
+<!-- ============================================================ -->
+<section class="figures reveal-onscroll">
+  <div class="max-w-7xl mx-auto px-6 lg:px-10 figures-grid">
+    <div><p class="font-display stat-counter" data-counter data-target="20" data-suffix=" ans">0</p><span>de fabrication</span></div>
+    <div><p class="font-display stat-counter" data-counter data-target="100" data-suffix="+">0</p><span>modèles au catalogue</span></div>
+    <div><p class="font-display stat-counter" data-counter data-target="9">0</p><span>familles de produits</span></div>
+    <div><p class="font-display">7</p><span>pièces minimum, modèles cumulés</span></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- APPEL À L'ACTION                                              -->
+<!-- ============================================================ -->
+<section class="cta-band">
+  <div class="max-w-4xl mx-auto px-6 text-center reveal-onscroll">
+    <p class="hero-kicker">Revendeurs &middot; écoles &middot; entreprises</p>
+    <h2 class="font-display cta-band-title">Parlons de votre prochaine commande.</h2>
+    <span class="hero-rule mx-auto" aria-hidden="true"></span>
+    <div class="hero-actions">
+      <a href="/contact" class="hero-btn"><span>Nous contacter</span></a>
+      <a href="/sur-mesure" class="hero-link">Demande sur mesure &rarr;</a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
