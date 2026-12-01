@@ -2365,3 +2365,81 @@ a.category-card { display: block; text-decoration: none; }
 .values-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; border-top: 1px solid rgba(23,20,15,.1); padding-top: 56px; }
 .values-grid p:not(.eyebrow) { font-size: 14.5px; line-height: 1.75; color: rgba(23,20,15,.65); }
 @media (max-width: 768px) { .values-grid { grid-template-columns: 1fr; gap: 36px; } }
+
+
+/* ============================================================
+   NOS IMPLANTATIONS — carte de l'Algérie (noir & blanc)
+   ============================================================ */
+.implantations { padding: 110px 0; background: var(--paper); border-top: 1px solid rgba(23,20,15,.06); }
+.implantations-intro { max-width: 340px; font-size: 14.5px; line-height: 1.7; color: rgba(23,20,15,.62); }
+.implantations-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 56px; align-items: start; }
+
+.dz-map-card {
+  background: #fff; border: 1px solid rgba(23,20,15,.08); border-radius: 6px;
+  padding: 24px 24px 18px;
+  box-shadow: 0 30px 60px -40px rgba(23,20,15,.35);
+}
+.dz-map { width: 100%; height: auto; display: block; overflow: visible; }
+.dz-land { fill: #efefef; stroke: #1a1a1a; stroke-width: 1.1; stroke-linejoin: round; }
+.dz-land-dots { fill: url(#dz-dots); }
+#dz-dots circle { fill: rgba(23,20,15,.16); }
+.dz-sea { font-size: 10px; letter-spacing: .3em; text-transform: uppercase; fill: rgba(23,20,15,.35); font-style: italic; }
+.dz-link { fill: none; stroke: #1a1a1a; stroke-width: 1; stroke-dasharray: 3 4; opacity: .55; }
+
+.dz-inset-sea { fill: #f7f7f7; }
+.dz-inset-land { fill: #e6e6e6; stroke: #1a1a1a; stroke-width: 1; }
+.dz-inset-frame { fill: none; stroke: #1a1a1a; stroke-width: 1.2; }
+.dz-inset-title { font-family: "Cormorant Garamond", serif; font-size: 17px; fill: #0a0a0a; }
+
+/* Repères */
+.mk { cursor: pointer; transition: transform .3s var(--ease-out-back); }
+.mk circle, .mk rect { transition: transform .3s var(--ease-out-back), fill .2s ease; }
+.mk--atelier circle { fill: #0a0a0a; stroke: #fff; stroke-width: 2; }
+.mk--vente circle { fill: #fff; stroke: #0a0a0a; stroke-width: 2.2; }
+.mk--siege rect { fill: #0a0a0a; stroke: #fff; stroke-width: 2; }
+.mk-pulse { fill: none; stroke: #0a0a0a; stroke-width: 1; transform-origin: center; animation: mkPulse 2.4s ease-out infinite; }
+@keyframes mkPulse { from { transform: scale(.5); opacity: .8; } to { transform: scale(1.6); opacity: 0; } }
+.mk.is-active circle, .mk.is-active rect { transform: scale(1.45); }
+.mk--vente.is-active circle { fill: #0a0a0a; }
+.mk-label { font-size: 13px; letter-spacing: .06em; fill: #1a1a1a; pointer-events: none; transition: font-weight .2s ease; }
+.mk-label--strong { font-family: "Cormorant Garamond", serif; font-size: 19px; letter-spacing: .02em; }
+.mk-cluster circle { fill: #0a0a0a; }
+.mk-cluster text { fill: #fff; font-size: 11px; font-weight: 600; }
+
+.dz-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(23,20,15,.08); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(23,20,15,.6); }
+.dz-legend li { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Symboles de légende et de liste */
+.loc-sym { display: inline-block; width: 11px; height: 11px; flex-shrink: 0; }
+.loc-sym.mk--atelier { background: #0a0a0a; border-radius: 50%; }
+.loc-sym.mk--vente { border: 2px solid #0a0a0a; border-radius: 50%; }
+.loc-sym.mk--siege { background: #0a0a0a; transform: rotate(45deg) scale(.85); }
+
+/* Listes */
+.loc-hq { background: #0a0a0a; color: #fff; padding: 26px 28px; border-radius: 6px; margin-bottom: 28px; cursor: default; }
+.loc-hq .eyebrow { color: rgba(255,255,255,.55); }
+.loc-hq-name { font-size: 30px; line-height: 1.1; }
+.loc-hq-sub { font-size: 13px; color: rgba(255,255,255,.6); margin-top: 6px; }
+.loc-block + .loc-block { margin-top: 26px; }
+.loc-title { display: flex; align-items: baseline; gap: 10px; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: rgba(23,20,15,.6); margin-bottom: 8px; }
+.loc-count { font-family: "Cormorant Garamond", serif; font-size: 30px; letter-spacing: 0; color: #0a0a0a; line-height: 1; }
+.loc-list li {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 6px; border-bottom: 1px solid rgba(23,20,15,.08);
+  cursor: pointer; transition: background .2s ease, padding .3s var(--ease-smooth);
+}
+.loc-list li:first-child { border-top: 1px solid rgba(23,20,15,.08); }
+.loc-name { font-size: 15px; flex: 1; }
+.loc-wilaya { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgba(23,20,15,.45); }
+.loc-list li:hover, .loc-list li.is-active { background: #fff; padding-left: 12px; }
+
+@media (max-width: 960px) {
+  .implantations-grid { grid-template-columns: 1fr; gap: 36px; }
+}
+@media (max-width: 640px) {
+  .implantations { padding: 80px 0; }
+  .dz-map-card { padding: 14px 12px 12px; }
+  .mk-label { font-size: 13px; }
+  .loc-hq-name { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .mk-pulse { animation: none; opacity: .3; } }

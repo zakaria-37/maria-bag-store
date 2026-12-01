@@ -407,6 +407,21 @@
     setTimeout(reveal, 1500);
   }
 
+  // Carte des implantations : survoler un site dans la liste met en
+  // évidence son repère sur la carte, et inversement.
+  function initImplantations() {
+    const root = $("#implantations");
+    if (!root) return;
+    const setActive = (key) => {
+      $$("[data-site]", root).forEach((el) => el.classList.toggle("is-active", !!key && el.dataset.site === key));
+    };
+    $$("[data-site]", root).forEach((el) => {
+      el.addEventListener("pointerenter", () => setActive(el.dataset.site));
+      el.addEventListener("pointerleave", () => setActive(null));
+      el.addEventListener("click", () => setActive(el.dataset.site));
+    });
+  }
+
   // Visuels éditoriaux de l'accueil : photo d'un modèle en vedette de la
   // catégorie indiquée par data-studio, posée sur le mur de studio.
   function renderStudioImages() {
@@ -1724,6 +1739,7 @@
     initModals();
     initProductGridEvents();
     initAskPrice();
+    initImplantations();
     initCart();
     initCheckout();
     initSmoothAnchors();
