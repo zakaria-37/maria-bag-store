@@ -1995,3 +1995,13 @@ body.header-hidden .catalog-toolbar { top: 0; }
 @media (prefers-reduced-motion: reduce) {
   .zoom-lens { transition: none; }
 }
+
+/* Modèles sans prix : "Demander le prix" */
+a.btn-add-cart { text-decoration: none; }
+.pm-ask {
+  margin: 4px 0 20px; padding: 14px 16px;
+  border: 1px solid rgba(23,20,15,.12); border-radius: 10px;
+  background: var(--ivory);
+}
+.pm-ask p { font-size: 13px; color: rgba(23,20,15,.65); margin-bottom: 12px; }
+.pm-ask .btn-primary { width: 100%; }

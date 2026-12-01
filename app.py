@@ -225,6 +225,11 @@ CATEGORIES = [
     {"slug": "handbags",  "label": "Sacs à main de luxe"},
     {"slug": "totes",     "label": "Cabas"},
     {"slug": "travel",    "label": "Valises & sacs de voyage"},
+    {"slug": "satchels",  "label": "Cartables"},
+    {"slug": "pouches",   "label": "Trousses"},
+    {"slug": "coolers",   "label": "Sacs isothermes"},
+    {"slug": "messengers","label": "Sacoches"},
+    {"slug": "firstaid",  "label": "Trousses de premiers secours"},
 ]
 
 MATERIALS = ["Cuir pleine fleur", "Veau grainé", "Toile cirée",
@@ -263,6 +268,9 @@ def seed_if_empty(cur):
     seed_counter = 0
 
     for cat in CATEGORIES:
+        # Les catégories ajoutées avec le catalogue n'ont pas de jeu de démo.
+        if cat["slug"] not in PRODUCT_NAMES:
+            continue
         names = PRODUCT_NAMES[cat["slug"]]
         low, high = PRICE_RANGES[cat["slug"]]
         for i, name in enumerate(names):

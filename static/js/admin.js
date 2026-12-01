@@ -297,7 +297,7 @@ function badge(status) {
   return `<span class="badge ${STATUS_BADGE[status] || ""}">${STATUS_LABEL[status] || status}</span>`;
 }
 
-const CAT_LABEL = { backpacks: "Sac à dos", handbags: "Sac à main", totes: "Cabas", travel: "Voyage" };
+const CAT_LABEL = { backpacks: "Sac à dos", handbags: "Sac à main", totes: "Cabas", travel: "Voyage", satchels: "Cartable", pouches: "Trousse", coolers: "Isotherme", messengers: "Sacoche", firstaid: "Premiers secours" };
 
 /* Libellés spécifiques au formulaire "Sur-mesure" enrichi */
 const CUSTOM_PROJECT_LABEL = {

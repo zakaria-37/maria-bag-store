@@ -24,6 +24,11 @@
     handbags: "icon-handbag",
     totes: "icon-tote",
     travel: "icon-travel",
+    satchels: "icon-backpack",
+    pouches: "icon-handbag",
+    coolers: "icon-tote",
+    messengers: "icon-handbag",
+    firstaid: "icon-custom",
   };
 
   const CATEGORY_LABEL = {
@@ -31,6 +36,11 @@
     handbags: "Sac à main",
     totes: "Cabas",
     travel: "Sac de voyage",
+    satchels: "Cartable",
+    pouches: "Trousse",
+    coolers: "Sac isotherme",
+    messengers: "Sacoche",
+    firstaid: "Premiers secours",
   };
 
   const COLOR_HEX = {
@@ -66,6 +76,29 @@
   const $$ = (sel, ctx = document) => Array.from(ctx.querySelectorAll(sel));
 
   const fmtPrice = (n) => `${Math.round(Number(n)).toLocaleString("fr-FR")} DA`;
+  // Certains modèles du catalogue n'ont pas encore de prix (prix à 0 en base).
+  const hasPrice = (p) => Number(p.price) > 0;
+  const priceLabel = (p) => (hasPrice(p) ? fmtPrice(p.price) : "Prix sur demande");
+
+  // Pastille de couleur : correspondance exacte, sinon on devine à partir
+  // du premier mot-clé reconnu ("Bleu marine / Camel" -> bleu marine).
+  const COLOR_KEYWORDS = [
+    ["bleu marine", "#1f2a44"], ["bleu pétrole", "#1d4e5f"], ["bleu chiné", "#4a6585"],
+    ["bleu foncé", "#1e3354"], ["bleu", "#2f5d9a"], ["noir", "#1c1a16"],
+    ["gris foncé", "#4a4a4a"], ["gris", "#8a8a8a"], ["marron foncé", "#4a2c1d"],
+    ["marron", "#6b4226"], ["damier", "#6b4226"], ["bordeaux", "#5b2a2e"],
+    ["rose poudré", "#e8c4c4"], ["rose", "#e9a6b8"], ["vert", "#9be22d"],
+    ["camel", "#c08a4e"], ["beige", "#d8c3a0"], ["écru", "#efe8d8"],
+    ["blanc", "#f4f4f4"], ["doré", "#c9a96e"], ["rouge", "#b3262e"],
+    ["multicolore", "#7a6fa0"],
+  ];
+  function colorHex(name) {
+    if (!name) return "#000000";
+    if (COLOR_HEX[name]) return COLOR_HEX[name];
+    const n = name.toLowerCase();
+    const hit = COLOR_KEYWORDS.find(([k]) => n.includes(k));
+    return hit ? hit[1] : "#000000";
+  }
 
   function toneFor(seed) {
     let hash = 0;
@@ -96,7 +129,7 @@
 
   // Returns fallback SVG markup when image fails to load
   function fallbackSVG(p) {
-    const swatch = COLOR_HEX[p.color] || "#000000";
+    const swatch = colorHex(p.color);
     const tone = toneFor(p.image_seed);
     return { tone, swatch };
   }
@@ -354,7 +387,7 @@
             <span class="hero-slide-tag">
               <span class="hero-slide-cat">${CATEGORY_LABEL[p.category] || ""}</span>
               <span class="hero-slide-name font-display">${p.name}</span>
-              <span class="hero-slide-price">${fmtPrice(p.price)}</span>
+              <span class="hero-slide-price">${priceLabel(p)}</span>
             </span>
           </button>`).join("")}
         <span class="hero-stage-ring" aria-hidden="true"></span>
@@ -801,7 +834,7 @@
     if (emptyState) emptyState.classList.add("hidden");
 
     grid.innerHTML = products.map((p, idx) => {
-      const swatch = COLOR_HEX[p.color] || "#000000";
+      const swatch = colorHex(p.color);
       const hasDiscount = p.compare_price && p.compare_price > p.price;
       const url = productImageURL(p, 400, 500);
       const cardDelay = Math.min(idx % 8, 7) * 0.05;
@@ -830,17 +863,21 @@
             <p class="product-category">${CATEGORY_LABEL[p.category]} · ${p.color}</p>
             <h3 class="product-title font-display">${p.name}</h3>
             <div class="product-price-row">
-              <span class="product-price">${fmtPrice(p.price)}</span>
+              <span class="product-price">${priceLabel(p)}</span>
               ${hasDiscount ? `<span class="product-price-compare">${fmtPrice(p.compare_price)}</span>` : ""}
             </div>
           </button>
 
+          ${hasPrice(p) ? `
           <button type="button" class="btn-add-cart" data-quick-add="${p.id}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/>
             </svg>
             <span class="btn-add-cart-label">Ajouter au panier</span>
-          </button>
+          </button>` : `
+          <a href="#contact" class="btn-add-cart" data-ask-price="${p.name}">
+            <span class="btn-add-cart-label">Demander le prix</span>
+          </a>`}
           <p class="stock-indicator ${inStock ? "" : "stock-indicator--on-order"}">
             <span class="stock-dot"></span>
             ${inStock ? "En stock — Expédition 24h" : "Sur commande"}
@@ -848,6 +885,22 @@
         </div>
       `;
     }).join("");
+  }
+
+  // "Demander le prix" (modèles sans prix) : ferme la fiche si besoin,
+  // préremplit le sujet du formulaire de contact et y fait défiler.
+  function initAskPrice() {
+    document.addEventListener("click", (e) => {
+      const link = e.target.closest("[data-ask-price]");
+      if (!link) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeModal("#product-modal");
+      const subject = $('#contact-form [name="subject"]');
+      if (subject) subject.value = `Demande de prix — ${link.dataset.askPrice}`;
+      const target = $("#contact");
+      if (target) setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    });
   }
 
   /* ------------------------------------------------------------ */
@@ -1029,7 +1082,7 @@
     }).join("");
 
     const swatches = colorList.map((c, i) => {
-      const tone = COLOR_HEX[c] || "#000000";
+      const tone = colorHex(c);
       return `<button type="button" class="modal-color-swatch${i === 0 ? " is-active" : ""}${isLightHex(tone) ? " is-light" : ""}"
             data-color="${c}" role="radio" aria-checked="${i === 0}" aria-label="${c}" title="${c}" style="--sw:${tone};"></button>`;
     }).join("");
@@ -1042,7 +1095,7 @@
 
     const lowStock = p.in_stock && p.stock > 0 && p.stock <= 5;
     const stockHTML = p.in_stock
-      ? `<span class="pm-stock${lowStock ? " pm-stock--low" : ""}"><span class="stock-dot"></span>${lowStock ? `Plus que ${p.stock} en stock` : `${p.stock} en stock`}</span>`
+      ? `<span class="pm-stock${lowStock ? " pm-stock--low" : ""}"><span class="stock-dot"></span>${lowStock ? `Plus que ${p.stock} en stock` : p.stock >= 999 ? "En stock" : `${p.stock} en stock`}</span>`
       : `<span class="pm-stock pm-stock--order"><span class="stock-dot"></span>Sur commande</span>`;
 
     const discountPct = hasDiscount ? Math.round(100 - (p.price / p.compare_price) * 100) : 0;
@@ -1072,9 +1125,9 @@
         </div>
 
         <div class="pm-price-row">
-          <span class="pm-price">${fmtPrice(p.price)}</span>
+          <span class="pm-price">${priceLabel(p)}</span>
           ${hasDiscount ? `<span class="pm-price-compare">${fmtPrice(p.compare_price)}</span>` : ""}
-          <span class="pm-unit">/ pièce</span>
+          ${hasPrice(p) ? `<span class="pm-unit">/ pièce</span>` : ""}
         </div>
 
         ${p.description ? `<p class="pm-desc">${p.description}</p>` : ""}
@@ -1087,8 +1140,13 @@
           <div><dt>Paiement</dt><dd>À la livraison</dd></div>
         </dl>
 
-        <p class="pm-label">Quantité</p>
-        <div class="modal-cta-row">
+        ${hasPrice(p) ? "" : `
+          <div class="pm-ask">
+            <p>Le prix de ce modèle est communiqué sur demande (vente en gros).</p>
+            <a href="#contact" class="btn-primary" data-ask-price="${p.name}"><span>Demander le prix</span></a>
+          </div>`}
+        <p class="pm-label"${hasPrice(p) ? "" : " hidden"}>Quantité</p>
+        <div class="modal-cta-row"${hasPrice(p) ? "" : " hidden"}>
           <div class="modal-qty-cart-row">
             <div class="pm-qty">
               <button type="button" id="modal-qty-minus" aria-label="Retirer une pièce">−</button>
@@ -1129,13 +1187,13 @@
             <div class="pm-related-list">
               ${p.related.slice(0, 4).map((r) => {
                 const rUrl = productImageURL(r, 200, 200);
-                const rSwatch = COLOR_HEX[colorsOf(r)[0]] || "#000000";
+                const rSwatch = colorHex(colorsOf(r)[0]);
                 return `<button type="button" class="related-item" data-id="${r.id}" title="${r.name}">
                   <span class="related-media">
                     ${rUrl ? `<img src="${rUrl}" alt="" loading="lazy" onerror="this.style.display='none';">` : `<svg style="width:20px;height:20px;color:${rSwatch};" viewBox="0 0 100 100"><use href="#${CATEGORY_ICON[r.category]}"/></svg>`}
                   </span>
                   <span class="related-name">${r.name}</span>
-                  <span class="related-price">${fmtPrice(r.price)}</span>
+                  <span class="related-price">${priceLabel(r)}</span>
                 </button>`;
               }).join("")}
             </div>
@@ -1326,7 +1384,7 @@
   /* Tiroir panier                                                   */
   /* ------------------------------------------------------------ */
   function cartItemHTML(item, idx) {
-    const swatch = COLOR_HEX[item.color] || "#000000";
+    const swatch = colorHex(item.color);
     const imgUrl = productImageURL(item, 160, 200);
     const atMax = item.stock > 0 && cartQtyForProduct(item.id) >= item.stock;
     return `
@@ -1608,6 +1666,7 @@
     initFilterBar();
     initModals();
     initProductGridEvents();
+    initAskPrice();
     initCart();
     initCheckout();
     initSmoothAnchors();
